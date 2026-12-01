@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { Github, ArrowUpRight, RefreshCw, GitCommitHorizontal } from "lucide-react";
+import { OdometerNumber } from "./OdometerNumber";
 
 interface ContributionDay {
   date: string;
@@ -90,7 +91,9 @@ function getLevelClass(level: number): string {
 export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
   const username = useMemo(() => extractUsername(githubUrl), [githubUrl]);
   const shouldReduceMotion = useReducedMotion();
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const isInView = useInView(cardRef, { once: true, amount: 0.1 });
 
   const [loading, setLoading] = useState(true);
   const [errorType, setErrorType] = useState<"not-found" | "rate-limit" | "network" | null>(null);
@@ -274,11 +277,14 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
     return activity.contributions.filter((d) => d.count > 0).length;
   }, [activity]);
 
+  const dataReadyInView = Boolean(isInView && !loading && !errorType && activity);
+
   return (
     <motion.div
+      ref={cardRef}
       initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
+      viewport={{ once: true, amount: 0.1 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       className="mt-8 sm:mt-10 rounded-3xl border border-neutral-800/90 bg-neutral-950/75 p-6 sm:p-8"
       id="github-activity"
@@ -295,18 +301,45 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
             </h3>
             <p className="text-xs sm:text-sm text-neutral-400">
               {activity ? (
-                <span>
-                  <span className="font-mono text-neutral-300 tabular-nums">
-                    {activity.totalLastYear}
-                  </span>{" "}
-                  Beiträge in den letzten 12 Monaten
-                  <span aria-hidden="true" className="mx-2 text-neutral-700">·</span>
-                  <span className="font-mono text-neutral-300 tabular-nums">{activeDaysCount}</span> aktive Tage
-                  <span aria-hidden="true" className="mx-2 text-neutral-700">·</span>
-                  <span className="font-mono text-neutral-300 tabular-nums">
-                    {activity.user.public_repos}
-                  </span>{" "}
-                  öffentliche Repositories
+                <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <OdometerNumber
+                    value={activity.totalLastYear}
+                    active={dataReadyInView}
+                    baseDelayMs={60}
+                    digitStaggerMs={45}
+                    baseCycles={1}
+                    maxCycles={1}
+                    stiffness={85}
+                    damping={18}
+                    className="text-neutral-200 font-medium"
+                  />{" "}
+                  <span>Beiträge in den letzten 12 Monaten</span>
+                  <span aria-hidden="true" className="mx-1 text-neutral-700">·</span>
+                  <OdometerNumber
+                    value={activeDaysCount}
+                    active={dataReadyInView}
+                    baseDelayMs={140}
+                    digitStaggerMs={45}
+                    baseCycles={1}
+                    maxCycles={1}
+                    stiffness={85}
+                    damping={18}
+                    className="text-neutral-200 font-medium"
+                  />{" "}
+                  <span>aktive Tage</span>
+                  <span aria-hidden="true" className="mx-1 text-neutral-700">·</span>
+                  <OdometerNumber
+                    value={activity.user.public_repos}
+                    active={dataReadyInView}
+                    baseDelayMs={220}
+                    digitStaggerMs={45}
+                    baseCycles={1}
+                    maxCycles={1}
+                    stiffness={85}
+                    damping={18}
+                    className="text-neutral-200 font-medium"
+                  />{" "}
+                  <span>öffentliche Repositories</span>
                 </span>
               ) : (
                 <span>Live-Daten über die GitHub API (@{username || "github"})</span>
@@ -381,16 +414,38 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
                       const found = monthLabels.find((m) => m.weekIndex === idx);
                       return (
                         <div key={idx} className="w-[11px] sm:w-[12px] shrink-0 overflow-visible">
-                          {found ? <span className="whitespace-nowrap">{found.label}</span> : null}
+                          {found ? (
+                            <motion.span
+                              initial={shouldReduceMotion ? false : { opacity: 0 }}
+                              animate={dataReadyInView ? { opacity: 1 } : undefined}
+                              transition={{
+                                duration: 0.25,
+                                delay: shouldReduceMotion ? 0 : idx * 0.011,
+                              }}
+                              className="whitespace-nowrap inline-block"
+                            >
+                              {found.label}
+                            </motion.span>
+                          ) : null}
                         </div>
                       );
                     })}
                   </div>
 
-                  {/* Contribution Grid */}
+                  {/* Contribution Grid with Left-to-Right Column Wave Reveal */}
                   <div className="flex gap-[3px]">
                     {weeks.map((week, weekIdx) => (
-                      <div key={weekIdx} className="flex flex-col gap-[3px] shrink-0">
+                      <motion.div
+                        key={weekIdx}
+                        initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.72, y: 4 }}
+                        animate={dataReadyInView ? { opacity: 1, scale: 1, y: 0 } : undefined}
+                        transition={{
+                          duration: 0.28,
+                          delay: shouldReduceMotion ? 0 : weekIdx * 0.011,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                        className="flex flex-col gap-[3px] shrink-0"
+                      >
                         {week.map((day, dayIdx) =>
                           day ? (
                             <button
@@ -399,8 +454,9 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
                               onMouseEnter={() => setHoveredDay(day)}
                               onFocus={() => setHoveredDay(day)}
                               onMouseLeave={() => setHoveredDay(null)}
+                              onBlur={() => setHoveredDay(null)}
                               aria-label={`${day.count} ${day.count === 1 ? "Beitrag" : "Beiträge"} am ${formatDateGerman(day.date)}`}
-                              className={`w-[11px] h-[11px] sm:w-[12px] sm:h-[12px] rounded-[3px] border transition-transform duration-150 hover:scale-125 focus:outline-none focus:ring-1 focus:ring-white/60 ${getLevelClass(day.level)}`}
+                              className={`w-[11px] h-[11px] sm:w-[12px] sm:h-[12px] rounded-[3px] border transition-transform duration-150 hover:scale-125 focus:scale-125 focus:outline-none focus:ring-1 focus:ring-white/60 ${getLevelClass(day.level)}`}
                             />
                           ) : (
                             <div
@@ -410,7 +466,7 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
                             />
                           )
                         )}
-                      </div>
+                      </motion.div>
                     ))}
                   </div>
                 </div>
@@ -419,15 +475,28 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
               {/* Hover Readout + Legend */}
               <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-neutral-500">
                 <div className="font-mono min-h-[18px] text-neutral-400">
-                  {hoveredDay ? (
-                    <span>
-                      <span className="text-white font-medium tabular-nums">{hoveredDay.count}</span>{" "}
-                      {hoveredDay.count === 1 ? "Beitrag" : "Beiträge"} am{" "}
-                      {formatDateGerman(hoveredDay.date)}
-                    </span>
-                  ) : (
-                    <span>Fahre über ein Feld, um die Tagesaktivität zu sehen.</span>
-                  )}
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={hoveredDay ? hoveredDay.date : "idle"}
+                      initial={shouldReduceMotion ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+                      transition={{ duration: 0.12 }}
+                      className="inline-block"
+                    >
+                      {hoveredDay ? (
+                        <span>
+                          <span className="text-white font-medium tabular-nums">
+                            {hoveredDay.count}
+                          </span>{" "}
+                          {hoveredDay.count === 1 ? "Beitrag" : "Beiträge"} am{" "}
+                          {formatDateGerman(hoveredDay.date)}
+                        </span>
+                      ) : (
+                        <span>Fahre über ein Feld, um die Tagesaktivität zu sehen.</span>
+                      )}
+                    </motion.span>
+                  </AnimatePresence>
                 </div>
 
                 <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 shrink-0">
@@ -449,7 +518,7 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
             </p>
           )}
 
-          {/* Recently Updated Public Repositories */}
+          {/* Recently Updated Public Repositories with Staggered Entrance */}
           {activity.repos.length > 0 && (
             <div className="pt-5 border-t border-neutral-900">
               <div className="text-xs font-medium text-neutral-400 mb-3 flex items-center gap-2">
@@ -457,12 +526,20 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
                 <span>Zuletzt aktive Repositories</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {activity.repos.map((repo) => (
-                  <a
+                {activity.repos.map((repo, idx) => (
+                  <motion.a
                     key={repo.id}
                     href={repo.html_url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+                    animate={dataReadyInView ? { opacity: 1, y: 0 } : undefined}
+                    whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+                    transition={{
+                      duration: 0.36,
+                      delay: shouldReduceMotion ? 0 : 0.22 + idx * 0.08,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                     className="group p-4 rounded-2xl border border-neutral-900 bg-neutral-900/30 hover:border-neutral-700 hover:bg-neutral-900/60 transition-colors flex flex-col justify-between gap-2"
                   >
                     <div>
@@ -470,7 +547,10 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
                         <span className="text-sm font-semibold text-neutral-200 group-hover:text-white truncate">
                           {repo.name}
                         </span>
-                        <ArrowUpRight size={13} className="text-neutral-500 group-hover:text-white shrink-0" />
+                        <ArrowUpRight
+                          size={13}
+                          className="text-neutral-500 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-150 shrink-0"
+                        />
                       </div>
                       {repo.description && (
                         <p className="text-xs text-neutral-500 line-clamp-2 leading-relaxed">
@@ -487,7 +567,7 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
                       )}
                       <span>Aktualisiert {formatRelativeDate(repo.pushed_at)}</span>
                     </div>
-                  </a>
+                  </motion.a>
                 ))}
               </div>
             </div>

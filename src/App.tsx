@@ -22,7 +22,9 @@ import React, { useState, useEffect } from "react";
 import { LegalSection, LegalTab } from "./components/LegalSection";
 import { ContactSection } from "./components/ContactForm";
 import { GitHubActivity } from "./components/GitHubActivity";
+import { CodingStats } from "./components/CodingStats";
 import { ProjectModal, type ModalProject as Project } from "./components/ProjectModal";
+import { ProjectScrollStage } from "./components/ProjectScrollStage";
 
 type SkillCategory = "Frontend" | "Backend & Daten" | "System & DevOps" | "Tools";
 
@@ -616,8 +618,9 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
       <motion.div
         ref={setRefs}
         layout={shouldReduceMotion ? false : "position"}
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 26, scale: 0.965 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={{ once: true, amount: 0.08 }}
         exit={
           shouldReduceMotion
             ? { opacity: 0 }
@@ -812,7 +815,7 @@ const CERTIFICATES_DATA: Certificate[] = [
 export default function App() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [activeFilter, setActiveFilter] = useState("Alle");
-  const [showAllProjects, setShowAllProjects] = useState(false);
+  const [showExtraProjects, setShowExtraProjects] = useState(false);
   const [activeCertFilter, setActiveCertFilter] = useState("Alle");
   const [activeSkillFilter, setActiveSkillFilter] = useState<"Alle" | SkillCategory>("Alle");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -863,12 +866,13 @@ export default function App() {
   );
 
   const highlightProjects = filteredProjects.filter(project => project.highlight);
-  const visibleProjects = activeFilter === "Alle" && !showAllProjects
+  const stageProjects = activeFilter === "Alle"
     ? highlightProjects
     : filteredProjects;
-  const hiddenProjectsCount = activeFilter === "Alle"
-    ? Math.max(0, filteredProjects.length - highlightProjects.length)
-    : 0;
+  const extraProjects = activeFilter === "Alle"
+    ? filteredProjects.filter(project => !project.highlight)
+    : [];
+  const hiddenProjectsCount = extraProjects.length;
 
   const filteredCertificates = CERTIFICATES_DATA.filter(cert =>
     activeCertFilter === "Alle" || cert.company === activeCertFilter
@@ -977,7 +981,7 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-screen font-sans bg-black text-white overflow-x-hidden">
+    <div className="relative min-h-screen font-sans bg-black text-white overflow-x-clip">
       {/* Architectural Tech-Grid & Subtle Ambient Light Accents */}
       <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute inset-0 bg-tech-grid" />
@@ -1209,7 +1213,7 @@ export default function App() {
             className="text-left"
           >
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-tight text-white">
-              {activeFilter === "Alle" && !showAllProjects ? "Ausgewählte Projekte" : "Projekte"}
+              {activeFilter === "Alle" ? "Ausgewählte Projekte" : "Projekte"}
             </h2>
             <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">
               Praxisnahe Eigenentwicklungen aus Web, Automatisierung und Linux-Infrastruktur.
@@ -1229,7 +1233,7 @@ export default function App() {
             transition={{ duration: 0.4, delay: 0.15 }}
             className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block mb-2 tabular-nums whitespace-nowrap"
           >
-            {visibleProjects.length} von {filteredProjects.length} angezeigt
+            {stageProjects.length + (showExtraProjects ? extraProjects.length : 0)} von {filteredProjects.length} angezeigt
           </motion.span>
         </div>
 
@@ -1283,36 +1287,52 @@ export default function App() {
           </div>
         </LayoutGroup>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
-          <AnimatePresence mode="popLayout">
-            {visibleProjects.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                onSelect={openProjectModal}
-              />
-            ))}
-          </AnimatePresence>
-        </div>
+        {/* Interactive Sticky Scroll Stage */}
+        <ProjectScrollStage
+          projects={stageProjects}
+          onOpenFullscreen={openProjectModal}
+        />
 
         {activeFilter === "Alle" && hiddenProjectsCount > 0 && (
-          <div className="mt-10 flex justify-center">
-            <button
-              type="button"
-              aria-expanded={showAllProjects}
-              onClick={() => setShowAllProjects((prev) => !prev)}
-              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl border border-neutral-800 bg-neutral-950/80 text-sm font-medium text-neutral-300 hover:text-white hover:border-neutral-600 hover:bg-neutral-900/70 transition-colors cursor-pointer"
-            >
-              <span>
-                {showAllProjects
-                  ? "Nur Top 6 Highlights anzeigen"
-                  : `Alle ${filteredProjects.length} Projekte anzeigen (+${hiddenProjectsCount} weitere)`}
-              </span>
-              <ChevronDown
-                size={15}
-                className={`transition-transform duration-200 ${showAllProjects ? "rotate-180" : ""}`}
-              />
-            </button>
+          <div className="mt-10 space-y-8">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                aria-expanded={showExtraProjects}
+                onClick={() => setShowExtraProjects((prev) => !prev)}
+                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl border border-neutral-800 bg-neutral-950/80 text-sm font-medium text-neutral-300 hover:text-white hover:border-neutral-600 hover:bg-neutral-900/70 transition-colors cursor-pointer"
+              >
+                <span>
+                  {showExtraProjects
+                    ? "Weitere Projekte ausblenden"
+                    : `Weitere ${hiddenProjectsCount} Projekte anzeigen`}
+                </span>
+                <ChevronDown
+                  size={15}
+                  className={`transition-transform duration-200 ${showExtraProjects ? "rotate-180" : ""}`}
+                />
+              </button>
+            </div>
+
+            <AnimatePresence>
+              {showExtraProjects && (
+                <motion.div
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: 8 }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left"
+                >
+                  {extraProjects.map((project) => (
+                    <ProjectCard
+                      key={project.id}
+                      project={project}
+                      onSelect={openProjectModal}
+                    />
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         )}
       </section>
@@ -1544,6 +1564,8 @@ export default function App() {
           </div>
 
           <GitHubActivity githubUrl={DEFAULT_DATA.socials.github} />
+
+          <CodingStats />
         </div>
       </section>
 
@@ -1590,12 +1612,11 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Centered Project Details Modal */}
+      {/* Centered Vertical Scroll-Snap Project Showcase */}
       <ProjectModal
         project={selectedProject}
-        projects={visibleProjects}
+        projects={filteredProjects}
         onClose={() => setSelectedProject(null)}
-        onSelectProject={(project) => setSelectedProject(project)}
       />
 
       {/* Scroll To Top Button */}
