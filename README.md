@@ -1,23 +1,29 @@
-# Flazzy.de - Portfolio
+# Flazzy.de — Entwickler-Portfolio
 
-Dieses Repository enthält den Quellcode für das persönliche Portfolio von **Flazzy** (Odin Dreier). Es wurde entwickelt, um ein breites Spektrum an technischen Projekten, von Web-Anwendungen bis hin zu System-Tools und Hosting-Lösungen, visuell ansprechend zu präsentieren.
+Persönliches Portfolio von **Odin Dreier** ([flazzy.de](https://flazzy.de)) mit Fokus auf Ausbildung, Praktikum und Junior-Softwareentwicklung.
 
-## 🚀 Überblick
+## Inhalte
 
-Das Portfolio dient als zentraler Hub für:
-- **Web-Entwicklung:** Innovative Plattformen wie WebAI und E2E Chat.
-- **Hosting-Services:** Cloud-Management für Nextcloud, Odoo und Datenbanken.
-- **Gaming & Communities:** Spezialisierte Tools und Simulationen für die FiveM-Plattform.
-- **System-Software:** Eigenentwicklungen wie Flazzy OS und Cheat-Detection-Systeme.
+- **Ausgewählte Projekte**: Fokus auf aktuelle Eigenentwicklungen wie *Flazzy MCP* (`mcp.flazzy.de`), *Flazzy Toolbox* (`toolbox.flazzy.de`), *EGS Delbrück Portal* und *100% E2E Chat* — mit Kategorie-Filtern, Projekt-Counter und Detail-Modal.
+- **Zertifikate**: Verifizierte Nachweise von Cisco (CCST Networking, Cybersecurity) und IBM (AI Literacy) über Credly.
+- **Tech Stack & GitHub-Aktivität**: Kategorisierte Übersicht eingesetzter Technologien kombiniert mit Live-Contributions und aktiven Repositories von `@flazzyde` über die GitHub API.
+- **Kontakt & Rechtliches**: Kontaktformular via Formspree sowie DSGVO-konformes Impressum und Datenschutzerklärung.
 
-## 🛠️ Technologien
+## Tech-Stack
 
-Eingesetzt wurden moderne Technologien für maximale Performance und eine flüssige UX:
-- **Frontend:** React, Vite, Tailwind CSS, Motion
-- **Backend:** Node.js, Express, Supabase
-- **System:** Debian Linux, Docker, Pterodactyl
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Motion, Lucide Icons
+- **Build & Server**: Vite 6, Express (`server.ts`)
 
----
+## Lokale Entwicklung
 
-🤖 **Generiert von Flazzy KI**
-*Präzision & Flair in jeder Zeile Code.*
+```bash
+npm install
+npm run dev
+```
+
+Für TypeScript-Check und Production-Build:
+
+```bash
+npm run lint
+npm run build
+```

@@ -1,52 +1,50 @@
-import { motion, useScroll, useSpring, useTransform, AnimatePresence } from "motion/react";
+import { motion, useScroll, useSpring, useTransform, useMotionValue, useMotionTemplate, useReducedMotion, AnimatePresence, LayoutGroup } from "motion/react";
 import { 
   Github, 
   Mail, 
   Terminal, 
   ChevronDown,
-  Send,
   MessageSquare,
-  CheckCircle2,
-  Loader2,
   ArrowUp,
-  Award,
   Menu,
-  X
+  X,
+  Code2,
+  Braces,
+  Server,
+  Database,
+  Box,
+  Cpu,
+  Layers,
+  Wrench,
+  Sparkles
 } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { LegalSection, LegalTab } from "./components/LegalSection";
 import { ContactSection } from "./components/ContactForm";
+import { GitHubActivity } from "./components/GitHubActivity";
+import { ProjectModal, type ModalProject as Project } from "./components/ProjectModal";
 
-// Types for our data
-interface Project {
-  id: string;
-  title: string;
-  description: string;
-  tech: string[];
-  category: string;
-  link?: string;
-  github?: string;
-  status?: string;
-  discordInvite?: string;
-  featured?: boolean;
-  platform?: string;
-  version?: string;
-  features?: string[];
-  highlights?: string[];
+type SkillCategory = "Frontend" | "Backend & Daten" | "System & DevOps" | "Tools";
+
+interface SkillItem {
+  name: string;
+  category: SkillCategory;
+  summary: string;
+  icon: "react" | "ts" | "node" | "tailwind" | "python" | "lua" | "debian" | "linux" | "supabase" | "vscode" | "antigravity" | "docker";
+  matchTokens: string[];
 }
 
 interface PortfolioData {
   name: string;
   tagline: string;
   bio: string;
-  skills: string[];
+  skills: SkillItem[];
+  skillCategories: Array<"Alle" | SkillCategory>;
   categories: string[];
   projects: Project[];
   socials: {
     github: string;
     email: string;
-    phone: string;
-    phoneFormatted: string;
   };
 }
 
@@ -54,20 +52,133 @@ interface PortfolioData {
 // Initial placeholder data
 const DEFAULT_DATA: PortfolioData = {
   name: "Odin (Flazzy)",
-  tagline: "Leidenschaftlicher Programmierer & Tech-Enthusiast",
-  bio: "Hi, ich bin Odin – leidenschaftlicher Entwickler. Für mich bedeutet Programmieren, visionäre Ideen durch Code zum Leben zu erwecken. Von hochmodernen Web-Plattformen über intelligente Discord-Bots bis hin zu komplexen IT-Infrastrukturen erschaffe ich innovative Software-Lösungen mit unbändigem Tatendrang und absolutem Fokus auf Clean Code.",
-  skills: ["React", "TypeScript", "Node.js", "Tailwind CSS", "Python", "Lua", "Debian", "Linux", "Supabase", "VSCode", "Antigravity", "Docker"],
-  categories: ["Alle", "FiveM", "Web", "Hosting", "System", "Bots", "Tools"],
+  tagline: "Softwareentwicklung mit Fokus auf Struktur und Praxis.",
+  bio: "Ich bin Odin, angehender Softwareentwickler mit praktischer Erfahrung in Web-Anwendungen, Desktop-Tools, Discord-Bots und Linux-Infrastruktur. Auf der Suche nach einer Ausbildung, einem Praktikum oder einer Junior-Position präsentiere ich hier ausgewählte Eigenentwicklungen und verifizierte Nachweise.",
+  skillCategories: ["Alle", "Frontend", "Backend & Daten", "System & DevOps", "Tools"],
+  skills: [
+    {
+      name: "React",
+      category: "Frontend",
+      summary: "Moderne SPAs, Dashboards und modulare UI-Komponenten.",
+      icon: "react",
+      matchTokens: ["react", "next.js"]
+    },
+    {
+      name: "TypeScript",
+      category: "Frontend",
+      summary: "Typsichere Web- und Full-Stack-Anwendungen mit klarer Struktur.",
+      icon: "ts",
+      matchTokens: ["typescript"]
+    },
+    {
+      name: "Tailwind CSS",
+      category: "Frontend",
+      summary: "Responsive Layouts und konsistente Dark-Design-Systeme.",
+      icon: "tailwind",
+      matchTokens: ["tailwind"]
+    },
+    {
+      name: "Node.js",
+      category: "Backend & Daten",
+      summary: "REST-APIs, Echtzeit-Backends, CLI-Tools und Discord-Bots.",
+      icon: "node",
+      matchTokens: ["node.js", "express", "discord.js"]
+    },
+    {
+      name: "Python",
+      category: "Backend & Daten",
+      summary: "Automatisierung, Discord-Cogs, Flask-Backends und KI-Skripte.",
+      icon: "python",
+      matchTokens: ["python", "flask", "discord.py"]
+    },
+    {
+      name: "Supabase",
+      category: "Backend & Daten",
+      summary: "PostgreSQL-Datenbanken, Authentifizierung und Echtzeit-Sync.",
+      icon: "supabase",
+      matchTokens: ["supabase", "postgresql"]
+    },
+    {
+      name: "Lua",
+      category: "Backend & Daten",
+      summary: "Performance-orientiertes Scripting und Server-Erweiterungen.",
+      icon: "lua",
+      matchTokens: ["lua"]
+    },
+    {
+      name: "Linux",
+      category: "System & DevOps",
+      summary: "Shell-Administration, Dienste, Netzwerke und Systemsicherheit.",
+      icon: "linux",
+      matchTokens: ["linux"]
+    },
+    {
+      name: "Debian",
+      category: "System & DevOps",
+      summary: "Stabile Server-Setups, Paketverwaltung und Hosting-Betrieb.",
+      icon: "debian",
+      matchTokens: ["debian"]
+    },
+    {
+      name: "Docker",
+      category: "System & DevOps",
+      summary: "Container-Deployments und sauber isolierte Services.",
+      icon: "docker",
+      matchTokens: ["docker"]
+    },
+    {
+      name: "VSCode",
+      category: "Tools",
+      summary: "Tägliche Entwicklungsumgebung mit Debugging und Git-Workflows.",
+      icon: "vscode",
+      matchTokens: []
+    },
+    {
+      name: "Antigravity",
+      category: "Tools",
+      summary: "KI-gestütztes Prototyping, Architektur-Iteration und Review.",
+      icon: "antigravity",
+      matchTokens: []
+    }
+  ],
+  categories: ["Alle", "Web", "Tools", "Hosting", "Bots", "System", "FiveM"],
   projects: [
     {
-      id: "flazzy-toolbox",
+      id: "flazzy-mcp",
       featured: true,
+      highlight: true,
+      category: "Web",
+      title: "Flazzy MCP",
+      description: "Kostenloser gehosteter MCP-Server, der KI-Assistenten wie Claude, ChatGPT und Cursor per OAuth und Streamable HTTP mit 20 Live-Tools verbindet – von Web-Suche, Wetter und GitHub bis Discord, Produktivität und eigener 20-GB-Filebox.",
+      tech: ["Next.js", "MCP", "Streamable HTTP", "OAuth", "Cloudflare"],
+      link: "https://mcp.flazzy.de",
+      status: "Live · 20 Tools aktiv",
+      platform: "Web & MCP-Clients (Claude, ChatGPT, Cursor)",
+      features: [
+        "20 Live-Tools in 7 Kategorien (9 weitere geplant): Web & Info, Entwickler-Tools, Produktivität, Dateien, Gaming & Discord, Kommunikation & Medien",
+        "Live-Web-Suche (Tavily & DuckDuckGo), Wetter (Open-Meteo), Wikipedia & öffentliche Wechselkurs-APIs",
+        "Entwickler- & Produktivitäts-Tools: GitHub, npm-Pakete, Stack Overflow, UUID-Generator, Kalender, Notizen & Aufgaben",
+        "Integrierte Filebox (20 GB) & unbegrenzte Storage-Verbindungen zum Lesen, Speichern & Importieren von Dateien",
+        "Kompatibel mit Claude Desktop/Code (mcp-remote), Cursor (.cursor/mcp.json) & ChatGPT Connectors",
+        "Volle Kontrolle im Dashboard: OAuth-Login, Bearer-Key-Verwaltung, einzeln schaltbare Tools & Aufruf-Logs"
+      ],
+      highlights: [
+        "In 60 Sekunden per Endpoint-URL verbunden – ohne Installation und ohne eigenen Server",
+        "Zustandslos by Design: Jeder Tool-Call ist ein schneller, einzelner HTTP-Request",
+        "Kein Prompt- oder Antwort-Logging: Statistik speichert nur Tool-Name, Status und Dauer",
+        "Kostenlos ohne Kreditkarte mit Fair-Use-Limits (u. a. 300 Tool-Calls / 24h & 15 Web-Suchen / 24h)"
+      ]
+    },
+    {
+      id: "flazzy-toolbox",
+      featured: false,
+      highlight: true,
       category: "Tools",
       title: "Flazzy Toolbox",
       description: "Modulare Windows-Toolbox mit Plugin-System: Termine und Notizen per Hotkey anlegen, dazu Kalender, Aufgaben und weitere Apps zum Nachinstallieren. Alle Daten bleiben lokal, ohne Konto und ohne Tracking.",
       tech: ["Electron 33", "JavaScript", "NSIS", "Cloudflare R2", "Webviews"],
       link: "https://toolbox.flazzy.de",
-      status: "v1.2.0 • In Entwicklung",
+      status: "v1.2.0 · In Entwicklung",
       platform: "Windows 10/11 (64-Bit)",
       version: "1.2.0",
       features: [
@@ -125,6 +236,7 @@ const DEFAULT_DATA: PortfolioData = {
     },
     {
       id: "gdpr-cog",
+      highlight: true,
       category: "Bots",
       title: "GDPR Discord Cog",
       description: "Ein spezialisiertes Modul für Discord-Bots, das DSGVO-konforme Datenabfragen (/meine-daten) mit HTML-Export und Live-Progress-Embeds ermöglicht.",
@@ -132,6 +244,7 @@ const DEFAULT_DATA: PortfolioData = {
     },
     {
       id: "egs-portal",
+      highlight: true,
       category: "Web",
       title: "EGS Delbrück Portal",
       description: "Eine moderne Schul-Lernplattform mit interaktiven Quizzes, einem digitalen Sitzplan-Planer und einem Whiteboard für kollaboratives Lernen.",
@@ -188,6 +301,7 @@ const DEFAULT_DATA: PortfolioData = {
     },
     {
       id: "3",
+      highlight: true,
       category: "Web",
       title: "100% E2E Chat",
       description: "Ein absolut sicherer Messenger mit vollständiger Ende-zu-Ende-Verschlüsselung der Nachrichten.",
@@ -195,6 +309,7 @@ const DEFAULT_DATA: PortfolioData = {
     },
     {
       id: "4",
+      highlight: true,
       category: "Hosting",
       title: "Debian Server & Pterodactyl",
       description: "Einrichtung und Verwaltung eines eigenen Debian-Servers mit Pterodactyl Panel für Game-Server Hosting und Container-Management.",
@@ -245,7 +360,7 @@ const DEFAULT_DATA: PortfolioData = {
     },
     {
       id: "11",
-      category: "Software",
+      category: "Web",
       title: "Frosted Designs",
       description: "Full-Stack Ökosystem bestehend aus Website, Discord-Bot und Server-Management.",
       tech: ["Next.js", "Node.js", "Express"]
@@ -267,43 +382,396 @@ const DEFAULT_DATA: PortfolioData = {
     }
   ],
   socials: {
-    github: "https://github.com/builtbyodin",
-    email: "info@flazzy.de",
-    phone: "+4917677917635",
-    phoneFormatted: "+49 0176 77917635"
+    github: "https://github.com/flazzyde",
+    email: "info@flazzy.de"
   }
 };
 
-function SkillCard({ skill }: { skill: string; key?: React.Key }) {
-  return (
-    <motion.div
-      variants={{
-        hidden: { opacity: 0, y: 16 },
-        visible: { 
-          opacity: 1, 
-          y: 0,
-          transition: {
-            duration: 0.35,
-            ease: [0.16, 1, 0.3, 1]
-          }
-        }
-      }}
-      whileHover={{ 
-        y: -3,
-        borderColor: "rgba(255, 255, 255, 0.25)",
-        backgroundColor: "rgba(255, 255, 255, 0.04)"
-      }}
-      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="p-4 sm:p-6 border border-neutral-800 rounded-xl flex items-center gap-3 sm:gap-4 bg-neutral-950/50 cursor-default group"
-      id={`skill-${skill.toLowerCase()}`}
-    >
-      <div className="text-neutral-500 group-hover:text-white group-hover:scale-110 transition-all duration-200">
-        <Terminal size={18} />
-      </div>
-      <span className="font-medium text-neutral-300 group-hover:text-white transition-colors duration-200">{skill}</span>
-    </motion.div>
-  );
+function renderSkillIcon(icon: SkillItem["icon"]) {
+  switch (icon) {
+    case "react":
+      return <Layers size={18} />;
+    case "ts":
+      return <Braces size={18} />;
+    case "tailwind":
+      return <Code2 size={18} />;
+    case "node":
+      return <Server size={18} />;
+    case "python":
+      return <Cpu size={18} />;
+    case "supabase":
+      return <Database size={18} />;
+    case "lua":
+      return <Code2 size={18} />;
+    case "linux":
+    case "debian":
+      return <Terminal size={18} />;
+    case "docker":
+      return <Box size={18} />;
+    case "vscode":
+      return <Wrench size={18} />;
+    case "antigravity":
+      return <Sparkles size={18} />;
+  }
 }
+
+interface SkillCardProps {
+  skill: SkillItem;
+  projectCount: number;
+}
+
+const SkillCard = React.forwardRef<HTMLDivElement, SkillCardProps>(
+  ({ skill, projectCount }, forwardedRef) => {
+    const localRef = React.useRef<HTMLDivElement | null>(null);
+    const shouldReduceMotion = useReducedMotion();
+
+    const setRefs = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        localRef.current = node;
+        if (typeof forwardedRef === "function") {
+          forwardedRef(node);
+        } else if (forwardedRef) {
+          forwardedRef.current = node;
+        }
+      },
+      [forwardedRef]
+    );
+
+    const spotlightX = useMotionValue(0);
+    const spotlightY = useMotionValue(0);
+    const spotlightOpacity = useMotionValue(0);
+    const smoothOpacity = useSpring(spotlightOpacity, { stiffness: 240, damping: 28 });
+    const spotlightBg = useMotionTemplate`radial-gradient(240px circle at ${spotlightX}px ${spotlightY}px, rgba(255, 255, 255, 0.055), transparent 72%)`;
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (shouldReduceMotion || e.pointerType !== "mouse" || !localRef.current) return;
+      const rect = localRef.current.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      spotlightX.set(e.clientX - rect.left);
+      spotlightY.set(e.clientY - rect.top);
+    };
+
+    const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (shouldReduceMotion || e.pointerType !== "mouse" || !localRef.current) return;
+      const rect = localRef.current.getBoundingClientRect();
+      spotlightX.set(e.clientX - rect.left);
+      spotlightY.set(e.clientY - rect.top);
+      spotlightOpacity.set(1);
+    };
+
+    const handlePointerLeave = () => {
+      spotlightOpacity.set(0);
+    };
+
+    return (
+      <motion.div
+        ref={setRefs}
+        layout={shouldReduceMotion ? false : "position"}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 12, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={
+          shouldReduceMotion
+            ? { opacity: 0 }
+            : {
+                opacity: 0,
+                scale: 0.98,
+                transition: { duration: 0.15, ease: [0.16, 1, 0.3, 1] },
+              }
+        }
+        whileHover={
+          shouldReduceMotion
+            ? undefined
+            : {
+                y: -4,
+                borderColor: "rgba(255, 255, 255, 0.22)",
+                boxShadow: "0 16px 34px -14px rgba(0, 0, 0, 0.6)",
+              }
+        }
+        transition={{
+          layout: { type: "spring", stiffness: 360, damping: 32, mass: 0.8 },
+          y: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+          opacity: { duration: 0.24, ease: [0.16, 1, 0.3, 1] },
+          scale: { duration: 0.24, ease: [0.16, 1, 0.3, 1] },
+          borderColor: { duration: 0.2, ease: [0.16, 1, 0.3, 1] },
+        }}
+        onPointerMove={handlePointerMove}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        className="group relative overflow-hidden p-5 sm:p-6 border border-neutral-800/90 rounded-2xl bg-neutral-950/70 flex flex-col justify-between gap-4 cursor-default"
+        id={`skill-${skill.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+      >
+        {!shouldReduceMotion && (
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-[inherit]"
+            style={{
+              background: spotlightBg,
+              opacity: smoothOpacity,
+            }}
+          />
+        )}
+
+        <div className="relative z-10">
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="w-10 h-10 rounded-xl bg-neutral-900 border border-neutral-800/90 flex items-center justify-center text-neutral-400 group-hover:text-white group-hover:border-neutral-700 transition-colors duration-200">
+              {renderSkillIcon(skill.icon)}
+            </div>
+            <span className="text-[11px] font-medium text-neutral-500 pt-0.5 text-right">
+              {skill.category}
+            </span>
+          </div>
+
+          <h3 className="font-display text-base sm:text-lg font-semibold tracking-tight text-neutral-100 group-hover:text-white transition-colors duration-200 mb-1.5">
+            {skill.name}
+          </h3>
+          <p className="text-xs sm:text-[13px] text-neutral-400 leading-relaxed">
+            {skill.summary}
+          </p>
+        </div>
+
+        <div className="relative z-10 pt-3 border-t border-neutral-900/90 flex items-center justify-between text-[11px] font-mono text-neutral-500">
+          <span>
+            {projectCount > 0
+              ? `${projectCount} ${projectCount === 1 ? "Projekt" : "Projekte"}`
+              : "Tägliches Setup"}
+          </span>
+        </div>
+      </motion.div>
+    );
+  }
+);
+SkillCard.displayName = "SkillCard";
+
+interface ProjectCardProps {
+  project: Project;
+  onSelect: (project: Project) => void;
+}
+
+const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
+  ({ project, onSelect }, forwardedRef) => {
+    const localRef = React.useRef<HTMLDivElement | null>(null);
+    const shouldReduceMotion = useReducedMotion();
+
+    const setRefs = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        localRef.current = node;
+        if (typeof forwardedRef === "function") {
+          forwardedRef(node);
+        } else if (forwardedRef) {
+          forwardedRef.current = node;
+        }
+      },
+      [forwardedRef]
+    );
+
+    const mouseX = useMotionValue(0);
+    const mouseY = useMotionValue(0);
+    const spotlightX = useMotionValue(0);
+    const spotlightY = useMotionValue(0);
+    const spotlightOpacity = useMotionValue(0);
+
+    const springConfig = { stiffness: 280, damping: 26, mass: 0.55 };
+    const smoothX = useSpring(mouseX, springConfig);
+    const smoothY = useSpring(mouseY, springConfig);
+    const smoothGlowOpacity = useSpring(spotlightOpacity, { stiffness: 240, damping: 28 });
+
+    const maxTilt = project.featured ? 1.8 : 2.6;
+    const rotateX = useTransform(smoothY, [-0.5, 0.5], [maxTilt, -maxTilt]);
+    const rotateY = useTransform(smoothX, [-0.5, 0.5], [-maxTilt, maxTilt]);
+
+    const iconX = useTransform(smoothX, [-0.5, 0.5], [-5, 5]);
+    const iconY = useTransform(smoothY, [-0.5, 0.5], [-5, 5]);
+    const contentX = useTransform(smoothX, [-0.5, 0.5], [-2.5, 2.5]);
+    const contentY = useTransform(smoothY, [-0.5, 0.5], [-2.5, 2.5]);
+
+    const spotlightBg = useMotionTemplate`radial-gradient(360px circle at ${spotlightX}px ${spotlightY}px, rgba(255, 255, 255, 0.055), transparent 72%)`;
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (shouldReduceMotion || e.pointerType !== "mouse" || !localRef.current) return;
+      const rect = localRef.current.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      mouseX.set(px / rect.width - 0.5);
+      mouseY.set(py / rect.height - 0.5);
+      spotlightX.set(px);
+      spotlightY.set(py);
+    };
+
+    const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (shouldReduceMotion || e.pointerType !== "mouse" || !localRef.current) return;
+      const rect = localRef.current.getBoundingClientRect();
+      spotlightX.set(e.clientX - rect.left);
+      spotlightY.set(e.clientY - rect.top);
+      spotlightOpacity.set(1);
+    };
+
+    const handlePointerLeave = () => {
+      mouseX.set(0);
+      mouseY.set(0);
+      spotlightOpacity.set(0);
+    };
+
+    return (
+      <motion.div
+        ref={setRefs}
+        layout={shouldReduceMotion ? false : "position"}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={
+          shouldReduceMotion
+            ? { opacity: 0 }
+            : {
+                opacity: 0,
+                y: -6,
+                scale: 0.98,
+                transition: { duration: 0.16, ease: [0.16, 1, 0.3, 1] },
+              }
+        }
+        whileHover={
+          shouldReduceMotion
+            ? undefined
+            : {
+                y: -6,
+                borderColor: "rgba(255, 255, 255, 0.22)",
+                boxShadow: "0 22px 46px -14px rgba(0, 0, 0, 0.65)",
+              }
+        }
+        transition={{
+          layout: { type: "spring", stiffness: 360, damping: 32, mass: 0.8 },
+          y: { duration: 0.24, ease: [0.16, 1, 0.3, 1] },
+          scale: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
+          borderColor: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+          boxShadow: { duration: 0.24, ease: [0.16, 1, 0.3, 1] },
+          opacity: { duration: 0.26, ease: [0.16, 1, 0.3, 1] },
+        }}
+        style={
+          shouldReduceMotion
+            ? undefined
+            : {
+                rotateX,
+                rotateY,
+                transformPerspective: 1000,
+              }
+        }
+        onPointerMove={handlePointerMove}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        className={`group relative overflow-hidden p-6 sm:p-8 rounded-[24px] sm:rounded-3xl border cursor-default flex flex-col h-full ${
+          project.featured
+            ? "border-neutral-700 bg-neutral-900/40 col-span-1 md:col-span-2 lg:col-span-2"
+            : "border-neutral-900 bg-neutral-950/50"
+        }`}
+        id={`project-${project.id}`}
+      >
+        {!shouldReduceMotion && (
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-[inherit]"
+            style={{
+              background: spotlightBg,
+              opacity: smoothGlowOpacity,
+            }}
+          />
+        )}
+
+        <div className="relative z-10 flex justify-between items-start gap-4 mb-6">
+          <motion.div
+            style={shouldReduceMotion ? undefined : { x: iconX, y: iconY }}
+            className={`p-3 rounded-xl ${project.featured ? "bg-neutral-800/90 text-white" : "bg-neutral-900/90 text-neutral-400"} group-hover:text-white transition-colors duration-200`}
+          >
+            <Terminal size={22} />
+          </motion.div>
+
+          <div className="flex items-center gap-2 text-xs font-medium text-neutral-500 pt-1 text-right">
+            <span>{project.category}</span>
+            {project.status && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span
+                  className={
+                    project.status.includes("Abgebrochen") || project.status.includes("Eingestellt")
+                      ? "text-neutral-500"
+                      : project.status.includes("Entwicklung")
+                      ? "text-amber-400"
+                      : project.status.includes("Live")
+                      ? "text-emerald-400"
+                      : "text-neutral-400"
+                  }
+                >
+                  {project.status}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        <motion.div
+          style={shouldReduceMotion ? undefined : { x: contentX, y: contentY }}
+          className="relative z-10 flex flex-col flex-grow"
+        >
+          <h3 className="text-xl sm:text-2xl font-display font-semibold tracking-tight mb-3 text-neutral-100 group-hover:text-white transition-colors duration-200">
+            {project.title}
+          </h3>
+
+          <p className="text-neutral-400 text-sm sm:text-[15px] leading-relaxed mb-6 flex-grow">
+            {project.description}
+          </p>
+
+          <p className="text-xs font-mono text-neutral-500 mb-6 truncate">
+            {project.tech.slice(0, 4).join(" · ")}
+            {project.tech.length > 4 ? ` · +${project.tech.length - 4}` : ""}
+          </p>
+        </motion.div>
+
+        <div className="relative z-10 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => onSelect(project)}
+            className="w-full py-3 px-5 rounded-xl border border-neutral-800 text-xs font-medium tracking-wide text-neutral-300 hover:text-white hover:border-neutral-600 hover:bg-neutral-900/60 transition-colors flex items-center justify-between group/btn cursor-pointer"
+          >
+            Details ansehen
+            <ChevronDown size={14} className="transform -rotate-90 group-hover/btn:translate-x-1 transition-transform duration-200" />
+          </button>
+
+          {(project.discordInvite || project.link) && (
+            <div className={`grid gap-3 ${project.discordInvite && project.link ? "grid-cols-2" : "grid-cols-1"}`}>
+              {project.discordInvite && (
+                <a
+                  href={project.discordInvite}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-3 px-4 rounded-xl bg-[#5865F2] text-white text-xs font-semibold hover:bg-[#4752c4] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <MessageSquare size={14} />
+                  Discord
+                </a>
+              )}
+
+              {project.link && (
+                <a
+                  href={project.link}
+                  target={project.link.startsWith("mailto:") ? "_self" : "_blank"}
+                  rel="noopener noreferrer"
+                  className="py-3 px-4 rounded-xl bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  {project.id === "flazzy-mcp"
+                    ? "Website öffnen"
+                    : project.id === "flazzy-toolbox"
+                    ? "Website & Download"
+                    : project.link.startsWith("mailto:")
+                    ? "Kontakt"
+                    : "Demo"}
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      </motion.div>
+    );
+  }
+);
+ProjectCard.displayName = "ProjectCard";
 
 interface Certificate {
   id: string;
@@ -344,16 +812,63 @@ const CERTIFICATES_DATA: Certificate[] = [
 export default function App() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [activeFilter, setActiveFilter] = useState("Alle");
+  const [showAllProjects, setShowAllProjects] = useState(false);
   const [activeCertFilter, setActiveCertFilter] = useState("Alle");
+  const [activeSkillFilter, setActiveSkillFilter] = useState<"Alle" | SkillCategory>("Alle");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
   const [activeLegalTab, setActiveLegalTab] = useState<LegalTab>("impressum");
-  const detailsRef = React.useRef<HTMLElement>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  const skillCategoryCounts = React.useMemo(() => {
+    const counts: Record<string, number> = { Alle: DEFAULT_DATA.skills.length };
+    for (const skill of DEFAULT_DATA.skills) {
+      counts[skill.category] = (counts[skill.category] ?? 0) + 1;
+    }
+    return counts;
+  }, []);
+
+  const skillProjectCounts = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const skill of DEFAULT_DATA.skills) {
+      if (skill.matchTokens.length === 0) {
+        counts[skill.name] = 0;
+        continue;
+      }
+      counts[skill.name] = DEFAULT_DATA.projects.filter((p) =>
+        p.tech.some((t) => {
+          const lower = t.toLowerCase();
+          return skill.matchTokens.some((tok) => lower.includes(tok));
+        })
+      ).length;
+    }
+    return counts;
+  }, []);
+
+  const visibleSkills = DEFAULT_DATA.skills.filter(
+    (skill) => activeSkillFilter === "Alle" || skill.category === activeSkillFilter
+  );
+
+  const categoryCounts = React.useMemo(() => {
+    const counts: Record<string, number> = { Alle: DEFAULT_DATA.projects.length };
+    for (const project of DEFAULT_DATA.projects) {
+      counts[project.category] = (counts[project.category] ?? 0) + 1;
+    }
+    return counts;
+  }, []);
 
   const filteredProjects = DEFAULT_DATA.projects.filter(project => 
     activeFilter === "Alle" || project.category === activeFilter
   );
+
+  const highlightProjects = filteredProjects.filter(project => project.highlight);
+  const visibleProjects = activeFilter === "Alle" && !showAllProjects
+    ? highlightProjects
+    : filteredProjects;
+  const hiddenProjectsCount = activeFilter === "Alle"
+    ? Math.max(0, filteredProjects.length - highlightProjects.length)
+    : 0;
 
   const filteredCertificates = CERTIFICATES_DATA.filter(cert =>
     activeCertFilter === "Alle" || cert.company === activeCertFilter
@@ -424,11 +939,8 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const scrollToDetails = (project: Project) => {
+  const openProjectModal = (project: Project) => {
     setSelectedProject(project);
-    setTimeout(() => {
-      detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 100);
   };
 
   const { scrollYProgress } = useScroll();
@@ -466,48 +978,60 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen font-sans bg-black text-white overflow-x-hidden">
-      {/* Background Ambient Glow */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+      {/* Architectural Tech-Grid & Subtle Ambient Light Accents */}
+      <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div className="absolute inset-0 bg-tech-grid" />
+        <div
+          className="absolute top-[-18%] left-1/2 -translate-x-1/2 w-[900px] h-[520px] rounded-full blur-[130px] opacity-60"
+          style={{
+            background: "radial-gradient(circle, rgba(255,255,255,0.065) 0%, rgba(255,255,255,0.015) 45%, transparent 75%)",
+          }}
+        />
         <motion.div 
           style={{ y: y1 }}
-          className="absolute top-[-10%] right-[-5%] w-[400px] h-[400px] bg-neutral-900/20 rounded-full blur-[120px]"
+          className="absolute top-[-10%] right-[-5%] w-[420px] h-[420px] bg-neutral-900/25 rounded-full blur-[120px]"
         />
         <motion.div 
           style={{ y: y2 }}
-          className="absolute bottom-[-10%] left-[-5%] w-[600px] h-[600px] bg-neutral-900/10 rounded-full blur-[150px]"
+          className="absolute bottom-[-10%] left-[-5%] w-[600px] h-[600px] bg-neutral-900/15 rounded-full blur-[150px]"
         />
       </div>
 
       {/* Progress Bar */}
       <motion.div
-        className="fixed top-0 left-0 right-0 h-1 bg-white z-50 origin-left"
+        className="fixed top-0 left-0 right-0 h-[2px] bg-white z-50 origin-left"
         style={{ scaleX }}
       />
 
       {/* Navigation */}
-      <nav className="fixed top-0 w-full z-40 bg-neutral-950/80 backdrop-blur-md border-b border-neutral-900">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <a href="#" className="font-display font-bold text-xl tracking-tighter hover:opacity-80 transition-opacity">
+      <nav className="fixed top-0 w-full z-40 bg-neutral-950/85 backdrop-blur-md border-b border-neutral-900">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
+          <a href="#" className="font-display font-bold text-xl tracking-tighter hover:opacity-80 transition-opacity whitespace-nowrap shrink-0">
             FLAZZY<span className="text-neutral-500">.DE</span>
           </a>
           
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-neutral-400">
-            {["Zertifikate", "Projekte", "Skills", "Kontakt"].map((item) => (
+            {[
+              { label: "Projekte", href: "#work", id: "nav-projekte" },
+              { label: "Zertifikate", href: "#certificates", id: "nav-zertifikate" },
+              { label: "Skills", href: "#skills", id: "nav-skills" },
+              { label: "Kontakt", href: "#contact", id: "nav-kontakt" },
+            ].map((item) => (
               <a 
-                key={item} 
-                href={`#${item === "Projekte" ? "work" : item === "Zertifikate" ? "certificates" : item === "Kontakt" ? "contact" : item.toLowerCase()}`}
-                className="hover:text-white transition-colors"
-                id={`nav-${item.toLowerCase()}`}
+                key={item.id} 
+                href={item.href}
+                className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+                id={item.id}
               >
-                {item}
+                {item.label}
               </a>
             ))}
           </div>
 
-          <div className="hidden md:block">
+          <div className="hidden md:block shrink-0">
             <a 
               href="#contact"
-              className="bg-white text-black px-4 py-2 rounded-full text-sm font-bold hover:bg-neutral-200 transition-all cursor-pointer inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider"
+              className="bg-white text-black px-4 py-2 rounded-lg text-xs font-semibold hover:bg-neutral-200 transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
               id="nav-hire-me"
             >
               <Mail size={14} />
@@ -536,17 +1060,22 @@ export default function App() {
               className="w-full bg-neutral-950/95 border-b border-neutral-900 md:hidden overflow-hidden backdrop-blur-xl absolute top-16 left-0 right-0 z-30"
             >
               <div className="px-6 py-8 flex flex-col gap-6 text-left">
-                {["Zertifikate", "Projekte", "Skills", "Kontakt"].map((item, idx) => (
+                {[
+                  { label: "Projekte", href: "#work" },
+                  { label: "Zertifikate", href: "#certificates" },
+                  { label: "Skills", href: "#skills" },
+                  { label: "Kontakt", href: "#contact" },
+                ].map((item, idx) => (
                   <motion.a 
-                    key={item}
-                    href={`#${item === "Projekte" ? "work" : item === "Zertifikate" ? "certificates" : item === "Kontakt" ? "contact" : item.toLowerCase()}`}
+                    key={item.href}
+                    href={item.href}
                     onClick={() => setIsMenuOpen(false)}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.08 }}
+                    transition={{ delay: idx * 0.06 }}
                     className="font-display text-2xl font-bold tracking-tight text-neutral-300 hover:text-white transition-colors pb-2 border-b border-neutral-900/40"
                   >
-                    {item}
+                    {item.label}
                   </motion.a>
                 ))}
                 
@@ -559,7 +1088,7 @@ export default function App() {
                   <a 
                     href="#contact"
                     onClick={() => setIsMenuOpen(false)}
-                    className="w-full py-3.5 rounded-xl bg-white text-black text-center font-bold text-sm tracking-wider uppercase font-mono shadow-md hover:bg-neutral-200 transition-colors inline-flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl bg-white text-black text-center font-semibold text-sm shadow-md hover:bg-neutral-200 transition-colors inline-flex items-center justify-center gap-2"
                   >
                     <Mail size={16} />
                     Kontaktformular
@@ -568,13 +1097,13 @@ export default function App() {
                     href={DEFAULT_DATA.socials.github} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="w-full py-3.5 rounded-xl border border-neutral-800 text-neutral-400 text-center font-bold text-sm tracking-wider uppercase font-mono hover:bg-neutral-900/50 transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl border border-neutral-800 text-neutral-300 text-center font-semibold text-sm hover:bg-neutral-900/50 transition-colors flex items-center justify-center gap-2"
                   >
                     <Github size={16} />
                     GitHub Profil
                   </a>
 
-                  <div className="pt-2 border-t border-neutral-900 flex items-center justify-center gap-6 text-xs font-mono text-neutral-500">
+                  <div className="pt-2 border-t border-neutral-900 flex items-center justify-center gap-6 text-xs font-sans font-medium text-neutral-500">
                     <button
                       type="button"
                       onClick={() => {
@@ -605,81 +1134,197 @@ export default function App() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative pt-32 pb-20 md:pt-48 md:pb-32 px-4 sm:px-6 max-w-7xl mx-auto flex flex-col items-center text-center z-10">
+      <section className="relative pt-32 pb-16 md:pt-44 md:pb-24 px-4 sm:px-6 max-w-7xl mx-auto flex flex-col items-center text-center z-10">
         <motion.div
           variants={containerVariants}
           initial="hidden"
           animate="visible"
-          className="flex flex-col items-center"
+          className="flex flex-col items-center max-w-4xl"
         >
-          <motion.span 
+          <motion.p 
             variants={itemVariants}
-            className="inline-block py-1.5 px-3.5 mb-6 md:mb-8 rounded-full border border-neutral-800 text-[10px] font-mono tracking-[0.2em] text-neutral-500 uppercase bg-neutral-950/50 backdrop-blur-sm"
+            className="text-xs sm:text-sm font-medium tracking-wide text-neutral-400 mb-5 md:mb-6"
           >
-            Verfügbar für neue Herausforderungen
-          </motion.span>
+            Ausbildung <span aria-hidden="true" className="mx-2 text-neutral-700">·</span> Praktikum <span aria-hidden="true" className="mx-2 text-neutral-700">·</span> Junior Development
+          </motion.p>
           
-          <h1 className="font-display text-4xl sm:text-7xl md:text-9xl font-bold tracking-tighter leading-[1.05] md:leading-[0.9] mb-6 md:mb-10 overflow-hidden">
-            {DEFAULT_DATA.tagline.split(" ").map((word, i) => (
-              <span key={i} className="inline-block overflow-hidden pb-1 mr-[0.15em] sm:mr-[0.2em]">
-                <motion.span 
-                  variants={itemVariants}
-                  className="inline-block"
-                >
-                  {word}
-                </motion.span>
-              </span>
-            ))}
-          </h1>
+          <motion.h1
+            variants={itemVariants}
+            className="font-display text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.08] mb-6 md:mb-8 text-balance text-white"
+          >
+            {DEFAULT_DATA.tagline}
+          </motion.h1>
 
           <motion.p 
             variants={itemVariants}
-            className="max-w-2xl text-neutral-400 text-sm sm:text-base md:text-xl mb-10 md:mb-14 leading-relaxed font-light px-2"
+            className="max-w-2xl text-neutral-400 text-base sm:text-lg mb-10 md:mb-12 leading-relaxed px-2"
           >
             {DEFAULT_DATA.bio}
           </motion.p>
           
           <motion.div 
             variants={itemVariants}
-            className="flex items-center gap-6 md:gap-8 justify-center"
+            className="flex flex-wrap items-center gap-4 justify-center"
           >
+            <a 
+              href="#work"
+              className="px-6 py-3 rounded-xl bg-white text-black text-sm font-semibold hover:bg-neutral-200 transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+            >
+              Ausgewählte Projekte
+              <ChevronDown size={15} className="transform -rotate-90" />
+            </a>
+            <a 
+              href="#contact"
+              className="px-6 py-3 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 text-sm font-medium hover:border-neutral-600 hover:text-white transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+            >
+              <Mail size={15} />
+              Kontakt aufnehmen
+            </a>
             <a 
               href={DEFAULT_DATA.socials.github} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="text-neutral-500 hover:text-white transition-all transform hover:scale-110" 
+              className="p-3 rounded-xl border border-neutral-900 text-neutral-400 hover:text-white hover:border-neutral-700 transition-colors" 
+              aria-label="GitHub Profil"
               id="hero-github"
             >
-              <Github size={24} className="md:w-7 md:h-7" />
-            </a>
-            <a 
-              href="#work"
-              className="flex items-center gap-2 text-[11px] md:text-xs font-mono uppercase tracking-widest text-neutral-400 hover:text-white transition-colors group"
-            >
-              Projekte ansehen
-              <ChevronDown size={14} className="transform -rotate-90 group-hover/btn:translate-x-1 transition-transform" />
+              <Github size={18} />
             </a>
           </motion.div>
         </motion.div>
+      </section>
 
-        <motion.div 
-          animate={{ y: [0, 8, 0] }}
-          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          className="mt-16 md:mt-32 text-neutral-800"
-        >
-          <ChevronDown size={28} className="md:w-8 md:h-8" />
-        </motion.div>
+      {/* Work Section (Directly after Hero for Companies) */}
+      <section id="work" className="relative py-16 md:py-22 px-4 sm:px-6 max-w-7xl mx-auto overflow-visible border-t border-neutral-900/80 scroll-mt-20">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
+        />
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-12 gap-4 md:gap-8">
+          <motion.div 
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="text-left"
+          >
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-tight text-white">
+              {activeFilter === "Alle" && !showAllProjects ? "Ausgewählte Projekte" : "Projekte"}
+            </h2>
+            <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">
+              Praxisnahe Eigenentwicklungen aus Web, Automatisierung und Linux-Infrastruktur.
+            </p>
+          </motion.div>
+          <motion.div 
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+            className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-3 origin-left" 
+          />
+          <motion.span 
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+            className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block mb-2 tabular-nums whitespace-nowrap"
+          >
+            {visibleProjects.length} von {filteredProjects.length} angezeigt
+          </motion.span>
+        </div>
+
+        {/* Filter Bar */}
+        <LayoutGroup id="project-filter-slider">
+          <div className="flex items-center gap-1.5 mb-10 md:mb-12 overflow-x-auto pb-2 scrollbar-hide">
+            <div className="inline-flex items-center gap-1 p-1 bg-neutral-900/80 border border-neutral-800/80 rounded-xl">
+              {DEFAULT_DATA.categories.map((cat) => {
+                const count = categoryCounts[cat] ?? 0;
+                const isActive = activeFilter === cat;
+                return (
+                  <motion.button
+                    key={cat}
+                    type="button"
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                    onClick={(e) => {
+                      setActiveFilter(cat);
+                      e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                    }}
+                    className={`relative inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+                      isActive
+                        ? "text-black font-semibold"
+                        : "text-neutral-400 hover:text-white"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="project-filter-active-bg"
+                        transition={
+                          shouldReduceMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 460, damping: 34, mass: 0.75 }
+                        }
+                        className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                      />
+                    )}
+                    <span className="relative z-10">{cat}</span>
+                    <span
+                      className={`relative z-10 font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-md transition-colors duration-200 ${
+                        isActive
+                          ? "bg-black/10 text-black/75"
+                          : "bg-neutral-800/80 text-neutral-400"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </div>
+        </LayoutGroup>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
+          <AnimatePresence mode="popLayout">
+            {visibleProjects.map((project) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                onSelect={openProjectModal}
+              />
+            ))}
+          </AnimatePresence>
+        </div>
+
+        {activeFilter === "Alle" && hiddenProjectsCount > 0 && (
+          <div className="mt-10 flex justify-center">
+            <button
+              type="button"
+              aria-expanded={showAllProjects}
+              onClick={() => setShowAllProjects((prev) => !prev)}
+              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl border border-neutral-800 bg-neutral-950/80 text-sm font-medium text-neutral-300 hover:text-white hover:border-neutral-600 hover:bg-neutral-900/70 transition-colors cursor-pointer"
+            >
+              <span>
+                {showAllProjects
+                  ? "Nur Top 6 Highlights anzeigen"
+                  : `Alle ${filteredProjects.length} Projekte anzeigen (+${hiddenProjectsCount} weitere)`}
+              </span>
+              <ChevronDown
+                size={15}
+                className={`transition-transform duration-200 ${showAllProjects ? "rotate-180" : ""}`}
+              />
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Certificates Section */}
       <section id="certificates" className="py-16 md:py-24 px-4 sm:px-6 border-t border-neutral-900 bg-neutral-950/20 relative overflow-hidden">
-        {/* Background glow specific to certificates */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           <div className="absolute top-[20%] left-[50%] -translate-x-1/2 w-[500px] h-[500px] bg-white/[0.02] rounded-full blur-[120px]" />
         </div>
 
         <div className="max-w-7xl mx-auto relative z-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-4 md:gap-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-12 gap-4 md:gap-8">
             <motion.div 
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -687,43 +1332,63 @@ export default function App() {
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="text-left"
             >
-              <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold mb-3 md:mb-4 italic tracking-tighter text-white">Meine Zertifikate:</h2>
-              <p className="text-neutral-500 max-w-md italic uppercase text-xs sm:text-sm tracking-widest">Offizielle Auszeichnungen & verifizierte Qualifikationen.</p>
+              <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-tight text-white">Zertifikate</h2>
+              <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">Offizielle Auszeichnungen und verifizierte Qualifikationen von Cisco und IBM.</p>
             </motion.div>
             <motion.div 
               initial={{ scaleX: 0 }}
               whileInView={{ scaleX: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-              className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-4 origin-left" 
+              className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-3 origin-left" 
             />
             <motion.span 
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: 0.15 }}
-              className="font-mono text-xs sm:text-sm text-neutral-700 uppercase hidden md:block mb-4"
+              className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block mb-2 tabular-nums whitespace-nowrap"
             >
-              Qualifikationen ({filteredCertificates.length})
+              Nachweise ({filteredCertificates.length})
             </motion.span>
           </div>
 
           {/* Certificate Filter Bar */}
-          <div className="flex gap-3 mb-12 md:mb-16 overflow-x-auto pb-4 scrollbar-hide">
-            {["Alle", "Cisco", "IBM"].map((company) => (
-              <button
-                key={company}
-                onClick={() => setActiveCertFilter(company)}
-                className={`px-5 py-2.5 rounded-full text-[10px] sm:text-xs font-mono uppercase tracking-[0.18em] transition-all whitespace-nowrap ${
-                  activeCertFilter === company 
-                  ? "bg-white text-black font-bold shadow-[0_0_20px_rgba(255,255,255,0.2)]" 
-                  : "bg-neutral-900 text-neutral-500 hover:text-white hover:bg-neutral-800"
-                }`}
-              >
-                {company}
-              </button>
-            ))}
-          </div>
+          <LayoutGroup id="cert-filter-slider">
+            <div className="flex gap-3 mb-10 md:mb-12 overflow-x-auto pb-2 scrollbar-hide">
+              <div className="inline-flex items-center gap-1 p-1 bg-neutral-900/80 border border-neutral-800/80 rounded-xl">
+                {["Alle", "Cisco", "IBM"].map((company) => {
+                  const isActive = activeCertFilter === company;
+                  return (
+                    <motion.button
+                      key={company}
+                      type="button"
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                      onClick={() => setActiveCertFilter(company)}
+                      className={`relative px-4 py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+                        isActive
+                          ? "text-black font-semibold"
+                          : "text-neutral-400 hover:text-white"
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="cert-filter-active-bg"
+                          transition={
+                            shouldReduceMotion
+                              ? { duration: 0 }
+                              : { type: "spring", stiffness: 460, damping: 34, mass: 0.75 }
+                          }
+                          className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                        />
+                      )}
+                      <span className="relative z-10">{company}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          </LayoutGroup>
 
           {/* Minimalist Grid of Badges */}
           <div className="flex flex-wrap gap-8 justify-center items-center min-h-[180px] py-4">
@@ -766,7 +1431,7 @@ export default function App() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="text-neutral-600 font-mono text-xs uppercase tracking-widest text-center py-12"
+                  className="text-neutral-500 text-sm text-center py-12"
                 >
                   Noch keine Zertifikate gelistet
                 </motion.div>
@@ -776,366 +1441,111 @@ export default function App() {
         </div>
       </section>
 
-      {/* Work Section */}
-      <section id="work" className="py-16 md:py-20 px-4 sm:px-6 max-w-7xl mx-auto overflow-visible">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-6 md:gap-8">
-          <motion.div 
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="text-left"
-          >
-            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold mb-3 md:mb-4 italic tracking-tighter text-white">Projekte</h2>
-            <p className="text-neutral-500 max-w-md italic uppercase text-xs sm:text-sm tracking-widest">Ein Auszug meiner technischen Lösungen und Eigenentwicklungen.</p>
-          </motion.div>
-          <motion.div 
-            initial={{ scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-4 origin-left" 
-          />
-          <motion.span 
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, delay: 0.15 }}
-            className="font-mono text-sm text-neutral-700 uppercase hidden md:block mb-4"
-          >
-            Gesamt ({filteredProjects.length})
-          </motion.span>
-        </div>
-
-        {/* Filter Bar */}
-        <div className="flex gap-3 mb-10 md:mb-16 overflow-x-auto pb-4 scrollbar-hide">
-          {DEFAULT_DATA.categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveFilter(cat)}
-              className={`px-5 py-2.5 rounded-full text-[10px] sm:text-xs font-mono uppercase tracking-[0.18em] transition-all whitespace-nowrap ${
-                activeFilter === cat 
-                ? "bg-white text-black font-bold shadow-[0_0_20px_rgba(255,255,255,0.2)]" 
-                : "bg-neutral-900 text-neutral-500 hover:text-white hover:bg-neutral-800"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
-          <AnimatePresence mode="popLayout">
-            {filteredProjects.map((project, idx) => (
-              <motion.div
-                key={project.id}
-                layout
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.98 }}
-                whileHover={{ 
-                  y: -4, 
-                  backgroundColor: "rgba(255, 255, 255, 0.03)",
-                  borderColor: "rgba(255, 255, 255, 0.18)",
-                  boxShadow: "0 16px 36px -12px rgba(0, 0, 0, 0.55)"
-                }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ 
-                  layout: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
-                  y: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
-                  opacity: { duration: 0.35, ease: [0.16, 1, 0.3, 1] }
-                }}
-                className={`group p-6 sm:p-8 rounded-[24px] sm:rounded-3xl border transition-all cursor-default flex flex-col h-full ${
-                  project.featured 
-                  ? "border-neutral-700 bg-neutral-900/40 col-span-1 md:col-span-2 lg:col-span-2" 
-                  : "border-neutral-900 bg-neutral-950/50"
-                }`}
-                id={`project-${project.id}`}
-              >
-                <div className="flex justify-between items-start mb-8">
-                  <div className={`p-3 rounded-2xl ${project.featured ? "bg-neutral-800 text-white" : "bg-neutral-900 text-neutral-400"} group-hover:text-white transition-colors`}>
-                    <Terminal size={24} />
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <div className="flex flex-wrap gap-2 justify-end">
-                      {project.tech.map(t => (
-                        <span key={t} className="text-[10px] font-mono border border-neutral-800 px-2 py-1 rounded text-neutral-500 uppercase tracking-tighter">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                    {project.status && (
-                      <span className={`text-[9px] font-mono px-2 py-1 rounded uppercase tracking-[0.1em] ${
-                        project.status.includes('Abgebrochen') || project.status.includes('Eingestellt')
-                          ? 'bg-neutral-900 text-neutral-500 border border-neutral-800 line-through/none'
-                          : project.status.includes('Entwicklung')
-                          ? 'bg-amber-950/40 text-amber-400 border border-amber-900/40'
-                          : 'bg-neutral-800 text-neutral-400'
-                      }`}>
-                        {project.status}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                
-                <h3 className="text-2xl font-display font-medium mb-4 group-hover:text-white transition-colors">{project.title}</h3>
-                
-                <p className="text-neutral-500 leading-relaxed italic mb-10 flex-grow">
-                  {project.description}
-                </p>
-
-                <div className="flex flex-col gap-4">
-                  <button 
-                    onClick={() => scrollToDetails(project)}
-                    className="w-full py-4 px-6 rounded-xl border border-neutral-800 text-xs font-mono uppercase tracking-widest text-neutral-400 hover:text-white hover:border-neutral-500 transition-all flex items-center justify-between group/btn"
-                  >
-                    Details ansehen
-                    <ChevronDown size={14} className="transform -rotate-90 group-hover/btn:translate-x-1 transition-transform" />
-                  </button>
-                  
-                  {(project.discordInvite || project.link) && (
-                    <div className={`grid gap-4 ${project.discordInvite && project.link ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                      {project.discordInvite && (
-                        <a 
-                          href={project.discordInvite}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="py-4 px-6 rounded-xl bg-[#5865F2] text-white text-xs font-mono uppercase tracking-widest font-bold hover:bg-[#4752c4] transition-all flex items-center justify-center gap-2"
-                        >
-                          <MessageSquare size={14} />
-                          Discord
-                        </a>
-                      )}
-                      
-                      {project.link && (
-                        <a 
-                          href={project.link}
-                          target={project.link.startsWith("mailto:") ? "_self" : "_blank"}
-                          rel="noopener noreferrer"
-                          className="py-4 px-6 rounded-xl bg-white text-black text-xs font-mono uppercase tracking-widest font-bold hover:bg-neutral-200 transition-all flex items-center justify-center gap-2"
-                        >
-                          {project.id === "flazzy-toolbox" 
-                            ? "Website & Download" 
-                            : project.link.startsWith("mailto:") 
-                            ? "Kontakt" 
-                            : "Demo"}
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-      </section>
-
-      {/* Project Details Placeholder Section */}
-      <section 
-        id="project-details" 
-        ref={detailsRef}
-        className="py-10 scroll-mt-24"
-      >
-        <AnimatePresence mode="wait">
-          {selectedProject ? (
-            <motion.div
-              key={selectedProject.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="max-w-7xl mx-auto px-4 sm:px-6"
-            >
-              <div className="bg-neutral-900/50 rounded-[24px] sm:rounded-[40px] p-6 sm:p-12 md:p-20 border border-neutral-800 relative overflow-hidden text-left">
-                <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
-                  <Terminal size={300} />
-                </div>
-                
-                <div className="relative z-10">
-                  <div className="flex items-center gap-4 mb-6 md:mb-8">
-                    <span className="px-3.5 py-1 rounded-full border border-neutral-700 font-mono text-[9px] sm:text-[10px] uppercase tracking-widest text-neutral-400">
-                      {selectedProject.category}
-                    </span>
-                    <div className="h-[1px] w-12 bg-neutral-800" />
-                    <span className="text-neutral-500 font-mono text-[9px] sm:text-[10px] uppercase tracking-widest">
-                      ID: {selectedProject.id}
-                    </span>
-                  </div>
-
-                  <h2 className="text-3xl sm:text-5xl md:text-7xl font-display font-bold mb-6 md:mb-10 tracking-tighter leading-tight">
-                    {selectedProject.title}
-                  </h2>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
-                    <div>
-                      <p className="text-base sm:text-xl text-neutral-300 leading-relaxed italic mb-6 md:mb-10 font-light">
-                        {selectedProject.description}
-                      </p>
-                      
-                      <div className="flex flex-wrap gap-2.5 mb-6 md:mb-10">
-                        {selectedProject.tech.map(t => (
-                          <span key={t} className="px-3 py-1 rounded-lg bg-neutral-800 text-[10px] sm:text-xs font-mono text-neutral-400 uppercase">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="p-5 sm:p-8 rounded-2xl bg-neutral-950 border border-neutral-800">
-                        <h4 className="text-xs font-mono uppercase tracking-widest text-neutral-500 mb-3 sm:mb-4">Projekt Status</h4>
-                        <div className={`flex items-center gap-2 ${
-                          selectedProject.status?.includes('Abgebrochen') || selectedProject.status?.includes('Eingestellt')
-                            ? 'text-neutral-500'
-                            : selectedProject.status?.includes('Entwicklung') 
-                            ? 'text-amber-500' 
-                            : 'text-green-500'
-                        }`}>
-                          {selectedProject.status?.includes('Abgebrochen') || selectedProject.status?.includes('Eingestellt') ? (
-                            <X size={16} className="text-neutral-500" />
-                          ) : selectedProject.status?.includes('Entwicklung') ? (
-                            <Loader2 size={16} className="animate-spin" />
-                          ) : (
-                            <CheckCircle2 size={16} />
-                          )}
-                          <span className="text-xs sm:text-sm font-mono">{selectedProject.status || 'Abgeschlossen / In Produktion'}</span>
-                        </div>
-
-                        {selectedProject.platform && (
-                          <div className="mt-4 pt-4 border-t border-neutral-900 flex items-center justify-between text-xs font-mono">
-                            <span className="text-neutral-500 uppercase tracking-wider">Plattform</span>
-                            <span className="text-neutral-300">{selectedProject.platform}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {selectedProject.features && selectedProject.features.length > 0 && (
-                        <div className="mt-6 p-5 sm:p-8 rounded-2xl bg-neutral-950/80 border border-neutral-800">
-                          <h4 className="text-xs font-mono uppercase tracking-widest text-neutral-400 mb-4 flex items-center gap-2">
-                            <CheckCircle2 size={14} className="text-white" />
-                            Kernfunktionen & Features
-                          </h4>
-                          <ul className="space-y-2.5">
-                            {selectedProject.features.map((feat, idx) => (
-                              <li key={idx} className="text-xs sm:text-sm text-neutral-300 flex items-start gap-2.5 leading-relaxed font-light">
-                                <span className="text-neutral-600 font-mono text-xs mt-0.5">•</span>
-                                <span>{feat}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col justify-between gap-6">
-                      <div>
-                        {selectedProject.highlights && selectedProject.highlights.length > 0 && (
-                          <div className="mb-6 p-5 sm:p-6 rounded-2xl bg-neutral-900/40 border border-neutral-800 text-left">
-                            <h4 className="text-xs font-mono uppercase tracking-widest text-neutral-400 mb-3">Besonderheiten & Architektur</h4>
-                            <ul className="space-y-2.5">
-                              {selectedProject.highlights.map((h, idx) => (
-                                <li key={idx} className="text-xs sm:text-sm text-neutral-300 flex items-start gap-2.5 leading-relaxed font-light">
-                                  <span className="text-white text-xs font-bold mt-0.5">✓</span>
-                                  <span>{h}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-
-                        <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed mb-4">
-                          {selectedProject.id === 'flazzy-toolbox'
-                            ? "Flazzy Toolbox wurde als datenschutzfreundliche, modulare Windows-Produktivitätszentrale gebaut: Alle Termine, Notizen und Aufgaben verbleiben 100% lokal ohne Account-Zwang. Über das Webview-Plugin-System kann die App nahtlos um eigene Erweiterungen ergänzt werden."
-                            : selectedProject.id === 'cloun' 
-                            ? "Die Entwicklung von Cloun wurde offiziell abgebrochen. Das Projekt wird nicht mehr weitergeführt und dient als archivierte Referenz."
-                            : selectedProject.id === '9'
-                            ? "WebAI war eine modulare Plattform für KI-gestützte Web-Services und intelligente Automatisierung. Die Entwicklung wurde offiziell eingestellt und das Projekt dient als archivierte Code-Referenz."
-                            : "Dies ist eine detaillierte Übersicht des Projekts. Hier könnten weitere Informationen wie Herausforderungen, Lösungen und Metriken stehen."
-                          }
-                        </p>
-                      </div>
-                      
-                      <div className="flex flex-col gap-3 sm:gap-4">
-                        {selectedProject.link && (
-                          <a 
-                            href={selectedProject.link}
-                            target={selectedProject.link.startsWith("mailto:") ? "_self" : "_blank"}
-                            rel="noopener noreferrer"
-                            className="bg-white text-black px-6 py-3.5 rounded-xl font-bold hover:bg-neutral-200 transition-all text-center flex items-center justify-center gap-2 text-xs sm:text-sm uppercase tracking-wider font-mono shadow-md"
-                          >
-                            {selectedProject.id === 'flazzy-toolbox'
-                              ? "Website & Download (toolbox.flazzy.de)"
-                              : selectedProject.link.startsWith("mailto:") 
-                              ? "Kontakt per E-Mail" 
-                              : "Live Demo besuchen"}
-                          </a>
-                        )}
-                        
-                        {selectedProject.discordInvite && (
-                          <a 
-                            href={selectedProject.discordInvite}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="bg-[#5865F2] text-white px-6 py-3.5 rounded-xl font-bold hover:bg-[#4752c4] transition-all text-center flex items-center justify-center gap-2 text-xs sm:text-sm uppercase tracking-wider font-mono shadow-md"
-                          >
-                            <MessageSquare size={16} />
-                            Discord Server joinen
-                          </a>
-                        )}
-
-                        <button 
-                          onClick={() => setSelectedProject(null)}
-                          className="border border-neutral-800 px-6 py-3.5 rounded-xl font-bold hover:bg-neutral-800 transition-all text-center text-xs sm:text-sm uppercase tracking-wider font-mono text-neutral-400 hover:text-white"
-                        >
-                          Schließen
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-center py-20 text-neutral-800/40 italic"
-            >
-              <p>Wähle ein Projekt aus, um Details zu sehen.</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
-
-{/* Skills Section */}
-      <section id="skills" className="py-20 px-6 bg-neutral-900/30">
+      {/* Skills Section */}
+      <section id="skills" className="relative py-20 px-4 sm:px-6 bg-neutral-900/30 border-t border-neutral-900/80 scroll-mt-20">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
+        />
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="font-display text-4xl font-bold mb-4 tracking-tighter text-white">Tech Stack</h2>
-            <p className="text-neutral-500">Die Werkzeuge und Technologien, die ich nutze.</p>
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-12 gap-4 md:gap-8">
+            <motion.div 
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              className="text-left"
+            >
+              <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-tight text-white">
+                Tech Stack
+              </h2>
+              <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">
+                Sprachen, Frameworks und Systeme aus meiner praktischen Entwicklung.
+              </p>
+            </motion.div>
+            <motion.div 
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+              className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-3 origin-left" 
+            />
+            <motion.span 
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: 0.15 }}
+              className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block mb-2 tabular-nums whitespace-nowrap"
+            >
+              {visibleSkills.length} von {DEFAULT_DATA.skills.length} Technologien
+            </motion.span>
           </div>
+
+          {/* Tech Stack Category Filter Bar */}
+          <LayoutGroup id="skill-filter-slider">
+            <div className="flex items-center gap-1.5 mb-8 md:mb-10 overflow-x-auto pb-2 scrollbar-hide">
+              <div className="inline-flex items-center gap-1 p-1 bg-neutral-900/80 border border-neutral-800/80 rounded-xl">
+                {DEFAULT_DATA.skillCategories.map((cat) => {
+                  const count = skillCategoryCounts[cat] ?? 0;
+                  const isActive = activeSkillFilter === cat;
+                  return (
+                    <motion.button
+                      key={cat}
+                      type="button"
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                      onClick={(e) => {
+                        setActiveSkillFilter(cat);
+                        e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                      }}
+                      className={`relative inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+                        isActive
+                          ? "text-black font-semibold"
+                          : "text-neutral-400 hover:text-white"
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="skill-filter-active-bg"
+                          transition={
+                            shouldReduceMotion
+                              ? { duration: 0 }
+                              : { type: "spring", stiffness: 460, damping: 34, mass: 0.75 }
+                          }
+                          className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                        />
+                      )}
+                      <span className="relative z-10">{cat}</span>
+                      <span
+                        className={`relative z-10 font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-md transition-colors duration-200 ${
+                          isActive
+                            ? "bg-black/10 text-black/75"
+                            : "bg-neutral-800/80 text-neutral-400"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          </LayoutGroup>
           
-          <motion.div 
-            variants={{
-              hidden: { opacity: 0 },
-              visible: {
-                opacity: 1,
-                transition: {
-                  staggerChildren: 0.05,
-                  delayChildren: 0.1
-                }
-              }
-            }}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-50px" }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-4"
-          >
-            {DEFAULT_DATA.skills.map((skill) => (
-              <SkillCard key={skill} skill={skill} />
-            ))}
-          </motion.div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
+            <AnimatePresence mode="popLayout">
+              {visibleSkills.map((skill) => (
+                <SkillCard
+                  key={skill.name}
+                  skill={skill}
+                  projectCount={skillProjectCounts[skill.name] ?? 0}
+                />
+              ))}
+            </AnimatePresence>
+          </div>
+
+          <GitHubActivity githubUrl={DEFAULT_DATA.socials.github} />
         </div>
       </section>
-
 
       {/* Contact Form Section (Formspree) */}
       <ContactSection onOpenLegal={openLegal} />
@@ -1151,19 +1561,19 @@ export default function App() {
       {/* Footer */}
       <footer className="py-10 px-6 border-t border-neutral-900 mt-12">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-neutral-600 text-sm">
-            © {new Date().getFullYear()} FLAZZY.DE — DESIGNED BY AI
+          <p className="text-neutral-500 text-sm">
+            © {new Date().getFullYear()} Flazzy.de · Odin Dreier
           </p>
           <div className="flex flex-wrap justify-center gap-x-6 sm:gap-x-8 gap-y-3 text-neutral-500 text-sm font-medium">
-            <a href="#certificates" className="hover:text-white transition-colors uppercase tracking-wider">Zertifikate</a>
-            <a href="#work" className="hover:text-white transition-colors uppercase tracking-wider">Projekte</a>
-            <a href="#skills" className="hover:text-white transition-colors uppercase tracking-wider">Skills</a>
-            <a href="#contact" className="hover:text-white transition-colors uppercase tracking-wider">Kontakt</a>
-            <a href={DEFAULT_DATA.socials.github} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors uppercase tracking-wider">GitHub</a>
+            <a href="#work" className="hover:text-white transition-colors">Projekte</a>
+            <a href="#certificates" className="hover:text-white transition-colors">Zertifikate</a>
+            <a href="#skills" className="hover:text-white transition-colors">Skills</a>
+            <a href="#contact" className="hover:text-white transition-colors">Kontakt</a>
+            <a href={DEFAULT_DATA.socials.github} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">GitHub</a>
             <button
               type="button"
               onClick={() => openLegal("impressum")}
-              className="hover:text-white transition-colors uppercase tracking-wider font-mono text-xs cursor-pointer text-neutral-400"
+              className="hover:text-white transition-colors cursor-pointer"
               id="footer-impressum-btn"
             >
               Impressum
@@ -1171,7 +1581,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => openLegal("datenschutz")}
-              className="hover:text-white transition-colors uppercase tracking-wider font-mono text-xs cursor-pointer text-neutral-400"
+              className="hover:text-white transition-colors cursor-pointer"
               id="footer-datenschutz-btn"
             >
               Datenschutz
@@ -1179,6 +1589,14 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Centered Project Details Modal */}
+      <ProjectModal
+        project={selectedProject}
+        projects={visibleProjects}
+        onClose={() => setSelectedProject(null)}
+        onSelectProject={(project) => setSelectedProject(project)}
+      />
 
       {/* Scroll To Top Button */}
       <AnimatePresence>
@@ -1191,7 +1609,7 @@ export default function App() {
             whileTap={{ scale: 0.94 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             onClick={scrollToTop}
-            className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 p-3 sm:p-4 rounded-full bg-neutral-900/90 border border-neutral-800 text-white shadow-2xl backdrop-blur-md hover:border-neutral-500 hover:bg-neutral-800 transition-colors"
+            className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 p-3 sm:p-4 rounded-full bg-neutral-900/90 border border-neutral-800 text-white shadow-2xl backdrop-blur-md hover:border-neutral-500 hover:bg-neutral-800 transition-colors"
             aria-label="Scroll to top"
             id="scroll-to-top"
           >

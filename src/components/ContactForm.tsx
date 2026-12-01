@@ -92,63 +92,60 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
   };
 
   return (
-    <section id="contact" className="py-24 px-4 sm:px-6 max-w-7xl mx-auto scroll-mt-20">
-      <div className="text-center mb-12 sm:mb-16">
-        <span className="inline-block py-1.5 px-3.5 mb-4 rounded-full border border-neutral-800 text-[10px] font-mono tracking-[0.2em] text-neutral-400 uppercase bg-neutral-950/60 backdrop-blur-sm">
-          Get in Touch
-        </span>
-        <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold mb-4 tracking-tighter text-white">
+    <section id="contact" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto scroll-mt-20 border-t border-neutral-900/80">
+      <div className="text-center mb-12 sm:mb-14">
+        <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-4 tracking-tight text-white">
           Kontakt aufnehmen
         </h2>
-        <p className="text-neutral-400 max-w-xl mx-auto text-sm sm:text-base">
-          Hast du ein Projekt, eine Frage oder eine Zusammenarbeit im Sinn? Schreib mir direkt über dieses Formular oder per E-Mail.
+        <p className="text-neutral-400 max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
+          Fragen zu Ausbildung, Praktikum, einer Junior-Position oder einem meiner Projekte? Schreib mir direkt über das Formular oder per E-Mail.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Contact Info Sidebar */}
         <div className="lg:col-span-5 bg-neutral-950/70 border border-neutral-900 rounded-3xl p-6 sm:p-8 backdrop-blur-sm">
-          <h3 className="font-display text-xl sm:text-2xl font-bold text-white mb-3">
-            Lass uns sprechen
+          <h3 className="font-display text-xl sm:text-2xl font-bold text-white mb-3 tracking-tight">
+            Direkter Austausch
           </h3>
-          <p className="text-neutral-400 text-sm leading-relaxed mb-8 font-light">
-            Ich antworte in der Regel innerhalb von 24 Stunden auf alle Anfragen. Egal ob FiveM-Entwicklung, Webanwendungen, Discord-Bots oder IT-Infrastruktur.
+          <p className="text-neutral-400 text-sm leading-relaxed mb-8">
+            Ich antworte in der Regel innerhalb von 24 Stunden auf alle Anfragen – ob zu einer Ausbildung, einem Praktikum, einer Junior-Stelle oder technischen Details zu meinen Projekten.
           </p>
 
           <div className="space-y-4 font-mono text-xs sm:text-sm">
             <a 
               href="mailto:info@flazzy.de"
-              className="flex items-center gap-4 p-3.5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 hover:border-neutral-700 hover:bg-neutral-900 text-neutral-300 hover:text-white transition-all group"
+              className="flex items-center gap-4 p-3.5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 hover:border-neutral-700 hover:bg-neutral-900 text-neutral-300 hover:text-white transition-colors group"
             >
               <div className="w-10 h-10 rounded-xl bg-neutral-800/80 flex items-center justify-center text-neutral-400 group-hover:text-white transition-colors">
                 <Mail size={18} />
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-neutral-500">Direkt per E-Mail</div>
+                <div className="text-xs font-sans text-neutral-500">Direkt per E-Mail</div>
                 <div className="font-semibold text-white">info@flazzy.de</div>
               </div>
             </a>
 
-            <div className="p-4 rounded-2xl bg-neutral-900/30 border border-neutral-900 text-neutral-400 text-xs leading-relaxed space-y-1.5">
+            <div className="p-4 rounded-2xl bg-neutral-900/30 border border-neutral-900 text-neutral-400 text-xs leading-relaxed space-y-1.5 font-sans">
               <div className="flex items-center gap-2 text-neutral-300 font-medium">
                 <CheckCircle2 size={14} className="text-emerald-400" />
-                <span>Schnelle Antwortzeiten</span>
+                <span>Schnelle Rückmeldung</span>
               </div>
-              <p className="text-neutral-500 font-sans text-xs">
-                Projektanfragen und Support-Nachrichten werden gewöhnlich innerhalb von 24 Stunden beantwortet.
+              <p className="text-neutral-500 text-xs leading-relaxed">
+                Bewerbungs-, Praktikums- und Projektanfragen werden in der Regel innerhalb von 24 Stunden beantwortet.
               </p>
             </div>
           </div>
 
           <div className="mt-8 pt-6 border-t border-neutral-900 flex flex-col gap-2.5">
-            <p className="text-xs text-neutral-500 font-light leading-relaxed">
+            <p className="text-xs text-neutral-500 leading-relaxed">
               Rechtliche Pflichtangaben, vollständige Anschrift und Telefonnummer findest du im Impressum.
             </p>
             {onOpenLegal ? (
               <button
                 type="button"
                 onClick={() => onOpenLegal("impressum")}
-                className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-neutral-400 hover:text-white transition-colors cursor-pointer w-fit group"
+                className="inline-flex items-center gap-2 text-xs font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer w-fit group"
               >
                 <Scale size={13} className="text-neutral-500 group-hover:text-white transition-colors" />
                 <span className="underline underline-offset-4">Zum Impressum (§ 5 DDG) →</span>
@@ -156,7 +153,7 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
             ) : (
               <a
                 href="#impressum"
-                className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-neutral-400 hover:text-white transition-colors w-fit group"
+                className="inline-flex items-center gap-2 text-xs font-medium text-neutral-400 hover:text-white transition-colors w-fit group"
               >
                 <Scale size={13} className="text-neutral-500 group-hover:text-white transition-colors" />
                 <span className="underline underline-offset-4">Zum Impressum (§ 5 DDG) →</span>
@@ -182,13 +179,13 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-white mb-2">
                   Nachricht erfolgreich gesendet!
                 </h3>
-                <p className="text-neutral-400 text-sm sm:text-base max-w-md mx-auto mb-8 font-light">
+                <p className="text-neutral-400 text-sm sm:text-base max-w-md mx-auto mb-8 leading-relaxed">
                   Vielen Dank für deine Nachricht. Ich habe deine Anfrage erhalten und melde mich schnellstmöglich bei dir zurück.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="px-6 py-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 text-xs font-mono uppercase tracking-wider transition-all"
+                  className="px-6 py-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Weitere Nachricht senden
                 </button>
@@ -324,13 +321,13 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-                  <p className="text-[11px] text-neutral-500 font-mono">
+                  <p className="text-xs text-neutral-500">
                     Formular per SSL verschlüsselt via Formspree.
                   </p>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-black font-bold font-mono text-xs uppercase tracking-wider px-7 py-3.5 rounded-xl hover:bg-neutral-200 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-black font-semibold text-xs px-7 py-3.5 rounded-xl hover:bg-neutral-200 active:scale-[0.99] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md cursor-pointer"
                     id="contact-submit-btn"
                   >
                     {submitting ? (

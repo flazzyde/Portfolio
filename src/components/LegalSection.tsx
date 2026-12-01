@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from "motion/react";
 import { Scale, ShieldCheck, Copy, Check, ChevronUp } from "lucide-react";
 
 export type LegalTab = "impressum" | "datenschutz";
@@ -18,6 +18,7 @@ export function LegalSection({
   onClose,
 }: LegalSectionProps) {
   const [copied, setCopied] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   const handleCopyText = () => {
     const el = document.getElementById("legal-text-container");
@@ -41,63 +42,86 @@ export function LegalSection({
             className="text-left"
           >
             {/* Section Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-12 gap-4 md:gap-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-10 gap-4 md:gap-8">
               <div>
-                <span className="inline-block py-1.5 px-3.5 mb-4 rounded-full border border-neutral-800 text-[10px] font-mono tracking-[0.2em] text-neutral-500 uppercase bg-neutral-950/50 backdrop-blur-sm">
-                  Rechtliche Angaben
-                </span>
-                <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold mb-3 italic tracking-tighter text-white">
-                  Rechtliches:
+                <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-tight text-white">
+                  Rechtliches
                 </h2>
-                <p className="text-neutral-500 max-w-md italic uppercase text-xs sm:text-sm tracking-widest">
-                  Impressum nach § 5 DDG &amp; Datenschutzerklärung nach DSGVO.
+                <p className="text-neutral-400 max-w-md text-sm sm:text-base leading-relaxed">
+                  Impressum nach § 5 DDG und Datenschutzerklärung nach DSGVO.
                 </p>
               </div>
 
-              <div className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-4 origin-left" />
+              <div className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-3 origin-left" />
 
-              <span className="font-mono text-xs sm:text-sm text-neutral-700 uppercase hidden md:block mb-4">
-                Compliance • 2026
+              <span className="font-mono text-xs text-neutral-500 hidden md:block mb-2">
+                Compliance · 2026
               </span>
             </div>
 
             {/* Controls Bar: Tabs & Action Buttons */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  id="legal-tab-impressum"
-                  onClick={() => onTabChange("impressum")}
-                  className={`px-5 py-2.5 rounded-full text-[10px] sm:text-xs font-mono uppercase tracking-[0.18em] transition-all whitespace-nowrap flex items-center gap-2 ${
-                    activeTab === "impressum"
-                      ? "bg-white text-black font-bold shadow-[0_0_20px_rgba(255,255,255,0.2)]"
-                      : "bg-neutral-900 text-neutral-500 hover:text-white hover:bg-neutral-800"
-                  }`}
-                >
-                  <Scale size={13} />
-                  Impressum
-                </button>
+              <LayoutGroup id="legal-tab-slider">
+                <div className="inline-flex items-center gap-1 p-1 bg-neutral-900/80 border border-neutral-800/80 rounded-xl">
+                  <motion.button
+                    type="button"
+                    id="legal-tab-impressum"
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                    onClick={() => onTabChange("impressum")}
+                    className={`relative px-4 py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+                      activeTab === "impressum"
+                        ? "text-black font-semibold"
+                        : "text-neutral-400 hover:text-white"
+                    }`}
+                  >
+                    {activeTab === "impressum" && (
+                      <motion.span
+                        layoutId="legal-tab-active-bg"
+                        transition={
+                          shouldReduceMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 460, damping: 34, mass: 0.75 }
+                        }
+                        className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                      />
+                    )}
+                    <Scale size={13} className="relative z-10" />
+                    <span className="relative z-10">Impressum</span>
+                  </motion.button>
 
-                <button
-                  type="button"
-                  id="legal-tab-datenschutz"
-                  onClick={() => onTabChange("datenschutz")}
-                  className={`px-5 py-2.5 rounded-full text-[10px] sm:text-xs font-mono uppercase tracking-[0.18em] transition-all whitespace-nowrap flex items-center gap-2 ${
-                    activeTab === "datenschutz"
-                      ? "bg-white text-black font-bold shadow-[0_0_20px_rgba(255,255,255,0.2)]"
-                      : "bg-neutral-900 text-neutral-500 hover:text-white hover:bg-neutral-800"
-                  }`}
-                >
-                  <ShieldCheck size={13} />
-                  Datenschutz
-                </button>
-              </div>
+                  <motion.button
+                    type="button"
+                    id="legal-tab-datenschutz"
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                    onClick={() => onTabChange("datenschutz")}
+                    className={`relative px-4 py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+                      activeTab === "datenschutz"
+                        ? "text-black font-semibold"
+                        : "text-neutral-400 hover:text-white"
+                    }`}
+                  >
+                    {activeTab === "datenschutz" && (
+                      <motion.span
+                        layoutId="legal-tab-active-bg"
+                        transition={
+                          shouldReduceMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 460, damping: 34, mass: 0.75 }
+                        }
+                        className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                      />
+                    )}
+                    <ShieldCheck size={13} className="relative z-10" />
+                    <span className="relative z-10">Datenschutz</span>
+                  </motion.button>
+                </div>
+              </LayoutGroup>
 
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={handleCopyText}
-                  className="py-2.5 px-4 rounded-xl border border-neutral-800 text-xs font-mono uppercase tracking-widest text-neutral-400 hover:text-white hover:border-neutral-600 transition-all flex items-center gap-2 group"
+                  className="py-2.5 px-4 rounded-xl border border-neutral-800 text-xs font-medium text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors flex items-center gap-2 cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -115,7 +139,7 @@ export function LegalSection({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="py-2.5 px-4 rounded-xl border border-neutral-800 text-xs font-mono uppercase tracking-widest text-neutral-500 hover:text-white hover:border-neutral-600 transition-all flex items-center gap-1.5"
+                  className="py-2.5 px-4 rounded-xl border border-neutral-800 text-xs font-medium text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <ChevronUp size={14} />
                   <span>Schließen</span>
@@ -123,27 +147,33 @@ export function LegalSection({
               </div>
             </div>
 
-            {/* Main Legal Content Container (Matching Project Details Card Style) */}
-            <div className="bg-neutral-900/50 rounded-[24px] sm:rounded-[40px] p-6 sm:p-12 md:p-16 border border-neutral-800 relative overflow-hidden text-left">
+            {/* Main Legal Content Container */}
+            <div className="bg-neutral-900/50 rounded-[24px] sm:rounded-[32px] p-6 sm:p-12 md:p-16 border border-neutral-800 relative overflow-hidden text-left">
               {/* Subtle background watermark */}
               <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
                 <Scale size={280} />
               </div>
 
               <div className="relative z-10">
-                {/* Meta header tag */}
-                <div className="flex items-center gap-4 mb-8">
-                  <span className="px-3.5 py-1 rounded-full border border-neutral-700 font-mono text-[9px] sm:text-[10px] uppercase tracking-widest text-neutral-400">
-                    {activeTab === "impressum" ? "§ 5 DDG • Anbieterkennzeichnung" : "DSGVO • Datenschutz"}
-                  </span>
-                  <div className="h-[1px] w-12 bg-neutral-800" />
-                  <span className="text-neutral-500 font-mono text-[9px] sm:text-[10px] uppercase tracking-widest">
-                    Stand: 2026
-                  </span>
+                {/* Meta header text */}
+                <div className="flex flex-wrap items-center gap-2.5 mb-8 text-xs font-medium text-neutral-400">
+                  <span>{activeTab === "impressum" ? "§ 5 DDG · Anbieterkennzeichnung" : "DSGVO · Datenschutz"}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-neutral-500">Stand: 2026</span>
                 </div>
 
-                <div id="legal-text-container" className="space-y-10 text-neutral-300 font-sans">
-                  {activeTab === "impressum" ? <ImpressumDetails /> : <DatenschutzDetails />}
+                <div id="legal-text-container" className="text-neutral-300 font-sans">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeTab}
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      {activeTab === "impressum" ? <ImpressumDetails /> : <DatenschutzDetails />}
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
             </div>
@@ -155,9 +185,9 @@ export function LegalSection({
               onClick={() => {
                 onTabChange("impressum");
               }}
-              className="inline-flex items-center gap-3 px-6 py-3 rounded-full border border-neutral-800/80 bg-neutral-900/30 text-neutral-500 hover:text-white hover:border-neutral-600 transition-all font-mono text-xs uppercase tracking-widest"
+              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl border border-neutral-800 bg-neutral-950/80 text-neutral-400 hover:text-white hover:border-neutral-600 hover:bg-neutral-900/70 transition-colors font-sans font-medium text-sm cursor-pointer"
             >
-              <Scale size={14} />
+              <Scale size={15} />
               <span>Impressum &amp; Datenschutz anzeigen</span>
             </button>
           </div>
@@ -184,7 +214,7 @@ function ImpressumDetails() {
           <h4 className="text-xs font-mono uppercase tracking-widest text-neutral-500">
             Diensteanbieter &amp; Verantwortlich
           </h4>
-          <p className="text-sm text-neutral-300 leading-relaxed font-light">
+          <p className="text-sm text-neutral-300 leading-relaxed">
             <strong className="text-white font-medium">Odin Dreier</strong><br />
             Postdamm 1<br />
             33129 Delbrück<br />
@@ -196,11 +226,11 @@ function ImpressumDetails() {
           <h4 className="text-xs font-mono uppercase tracking-widest text-neutral-500">
             Kontaktmöglichkeiten
           </h4>
-          <p className="text-sm text-neutral-300 leading-relaxed font-light">
+          <p className="text-sm text-neutral-300 leading-relaxed">
             Telefon:{" "}
             <a
               href="tel:+4917677917635"
-              className="font-mono text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
+              className="text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
             >
               +49 (0) 176 77917635
             </a>
@@ -208,7 +238,7 @@ function ImpressumDetails() {
             E-Mail:{" "}
             <a
               href="mailto:info@flazzy.de"
-              className="font-mono text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
+              className="text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
             >
               info@flazzy.de
             </a>
@@ -218,7 +248,7 @@ function ImpressumDetails() {
               href="https://flazzy.de"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
+              className="text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
             >
               https://flazzy.de
             </a>
@@ -230,12 +260,12 @@ function ImpressumDetails() {
         <h4 className="text-xs font-mono uppercase tracking-widest text-neutral-500">
           Redaktionell Verantwortlicher nach § 18 Abs. 2 MStV
         </h4>
-        <p className="text-sm text-neutral-300 leading-relaxed font-light">
+        <p className="text-sm text-neutral-300 leading-relaxed">
           Odin Dreier, Postdamm 1, 33129 Delbrück, Deutschland
         </p>
       </div>
 
-      <div className="space-y-6 pt-4 border-t border-neutral-800/80 text-sm text-neutral-400 font-light leading-relaxed">
+      <div className="space-y-6 pt-4 border-t border-neutral-800/80 text-sm text-neutral-400 leading-relaxed">
         <div>
           <h4 className="font-display font-medium text-lg text-white mb-2">
             EU-Streitschlichtung
@@ -246,7 +276,7 @@ function ImpressumDetails() {
               href="https://ec.europa.eu/consumers/odr/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white underline underline-offset-4 hover:text-neutral-300 font-mono text-xs"
+              className="text-white underline underline-offset-4 hover:text-neutral-300"
             >
               https://ec.europa.eu/consumers/odr/
             </a>
@@ -328,7 +358,7 @@ function DatenschutzDetails() {
         <h4 className="text-xs font-mono uppercase tracking-widest text-neutral-500">
           1. Datenschutz auf einen Blick
         </h4>
-        <p className="text-sm text-neutral-300 leading-relaxed font-light">
+        <p className="text-sm text-neutral-300 leading-relaxed">
           Die folgenden Hinweise geben einen einfachen Überblick darüber, was mit Ihren personenbezogenen
           Daten passiert, wenn Sie diese Website besuchen. Personenbezogene Daten sind alle Daten, mit denen
           Sie persönlich identifiziert werden können.
@@ -339,7 +369,7 @@ function DatenschutzDetails() {
         <h4 className="text-xs font-mono uppercase tracking-widest text-neutral-500">
           2. Verantwortliche Stelle
         </h4>
-        <p className="text-sm text-neutral-300 leading-relaxed font-light">
+        <p className="text-sm text-neutral-300 leading-relaxed">
           <strong className="text-white font-medium">Odin Dreier</strong><br />
           Postdamm 1<br />
           33129 Delbrück<br />
@@ -347,7 +377,7 @@ function DatenschutzDetails() {
           Telefon:{" "}
           <a
             href="tel:+4917677917635"
-            className="font-mono text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
+            className="text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
           >
             +49 (0) 176 77917635
           </a>
@@ -355,14 +385,14 @@ function DatenschutzDetails() {
           E-Mail:{" "}
           <a
             href="mailto:info@flazzy.de"
-            className="font-mono text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
+            className="text-white underline underline-offset-4 hover:text-neutral-300 transition-colors"
           >
             info@flazzy.de
           </a>
         </p>
       </div>
 
-      <div className="space-y-6 pt-4 border-t border-neutral-800/80 text-sm text-neutral-400 font-light leading-relaxed">
+      <div className="space-y-6 pt-4 border-t border-neutral-800/80 text-sm text-neutral-400 leading-relaxed">
         <div>
           <h4 className="font-display font-medium text-lg text-white mb-2">
             3. Allgemeine Pflichtinformationen &amp; Betroffenenrechte
@@ -370,7 +400,7 @@ function DatenschutzDetails() {
           <p className="mb-3">
             Sie haben jederzeit im Rahmen der geltenden gesetzlichen Bestimmungen der DSGVO folgende Rechte:
           </p>
-          <ul className="list-disc list-inside space-y-1.5 text-neutral-300 font-mono text-xs">
+          <ul className="list-disc list-inside space-y-1.5 text-neutral-300 text-sm">
             <li>Recht auf Auskunft (Art. 15 DSGVO)</li>
             <li>Recht auf Berichtigung (Art. 16 DSGVO)</li>
             <li>Recht auf Löschung (Art. 17 DSGVO)</li>
@@ -394,13 +424,13 @@ function DatenschutzDetails() {
           <p className="mb-3">
             Die Rechtsgrundlage für den Einsatz von Cloudflare ist Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein berechtigtes Interesse an einer stabilen, sicheren und schnellen Auslieferung unserer Website. Die Datenübermittlung in die USA erfolgt unter Einhaltung des EU-US Data Privacy Frameworks sowie auf Basis der Standardvertragsklauseln der EU-Kommission.
           </p>
-          <p className="text-xs font-mono text-neutral-500">
+          <p className="text-xs text-neutral-500">
             Datenschutzerklärung von Cloudflare:{" "}
             <a
               href="https://www.cloudflare.com/privacypolicy/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white underline underline-offset-4 hover:text-neutral-300 font-mono text-xs"
+              className="text-white underline underline-offset-4 hover:text-neutral-300"
             >
               https://www.cloudflare.com/privacypolicy/
             </a>
@@ -427,13 +457,13 @@ function DatenschutzDetails() {
           <p className="mb-3">
             Für die technische Abwicklung und Übermittlung der Kontaktanfragen setzen wir den Dienst <strong>Formspree</strong> (Formspree, Inc., Austin, Texas, USA) ein. Die von Ihnen im Formular eingegebenen Daten werden verschlüsselt an die Server von Formspree übertragen und von dort als E-Mail an uns weitergeleitet. Formspree speichert die Formulardaten zur Übermittlung und Spam-Prävention.
           </p>
-          <p className="text-xs font-mono text-neutral-500">
+          <p className="text-xs text-neutral-500">
             Datenschutzerklärung von Formspree:{" "}
             <a
               href="https://formspree.io/legal/privacy-policy"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white underline underline-offset-4 hover:text-neutral-300 font-mono text-xs"
+              className="text-white underline underline-offset-4 hover:text-neutral-300"
             >
               https://formspree.io/legal/privacy-policy
             </a>
@@ -452,7 +482,7 @@ function DatenschutzDetails() {
               href="https://www.credly.com/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white underline underline-offset-4 hover:text-neutral-300 font-mono text-xs"
+              className="text-white underline underline-offset-4 hover:text-neutral-300"
             >
               https://www.credly.com/privacy
             </a>
