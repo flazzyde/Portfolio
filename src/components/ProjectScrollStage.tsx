@@ -24,12 +24,14 @@ import {
   X,
 } from "lucide-react";
 import type { ModalProject } from "./ProjectModal";
+import { useHorizontalSwipe, useIsDesktop } from "../hooks/useIsDesktop";
 
 type DetailTab = "overview" | "features" | "tech";
 
 interface ProjectScrollStageProps {
   projects: ModalProject[];
   onOpenFullscreen: (project: ModalProject) => void;
+  focusProjectId?: string | null;
 }
 
 const DETAIL_TABS: Array<{ id: DetailTab; label: string; icon: React.ReactNode }> = [
@@ -56,18 +58,20 @@ function getProjectNote(project: ModalProject): string {
 export function ProjectScrollStage({
   projects,
   onOpenFullscreen,
+  focusProjectId = null,
 }: ProjectScrollStageProps) {
   const shouldReduceMotion = useReducedMotion();
+  const isDesktop = useIsDesktop(1024);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const mobileRailRef = useRef<HTMLDivElement | null>(null);
   const jumpLockTimeoutRef = useRef<number | null>(null);
   const isProgrammaticJumpRef = useRef(false);
+  const hasMountedMobileRailRef = useRef(false);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
 
-  // Pointer spotlight tracking
   const spotlightX = useMotionValue(0);
   const spotlightY = useMotionValue(0);
   const spotlightOpacity = useMotionValue(0);
@@ -88,11 +92,19 @@ export function ProjectScrollStage({
     restDelta: 0.001,
   });
 
-  // Reset activeIndex when filtered project list changes
   const projectsKey = projects.map((p) => p.id).join("|");
   useEffect(() => {
+    isProgrammaticJumpRef.current = false;
     setActiveIndex(0);
   }, [projectsKey]);
+
+  useEffect(() => {
+    if (!focusProjectId) return;
+    const foundIdx = projects.findIndex((p) => p.id === focusProjectId);
+    if (foundIdx >= 0) {
+      setActiveIndex(foundIdx);
+    }
+  }, [focusProjectId, projects]);
 
   useEffect(() => {
     return () => {
@@ -103,7 +115,7 @@ export function ProjectScrollStage({
   }, []);
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (isProgrammaticJumpRef.current || projects.length <= 1) return;
+    if (!isDesktop || isProgrammaticJumpRef.current || projects.length <= 1) return;
     const clamped = Math.min(0.9999, Math.max(0, latest));
     const nextIdx = Math.min(
       projects.length - 1,
@@ -112,8 +124,11 @@ export function ProjectScrollStage({
     setActiveIndex((prev) => (prev !== nextIdx ? nextIdx : prev));
   });
 
-  // Keep active pill scrolled into view on mobile horizontal rail
   useEffect(() => {
+    if (!hasMountedMobileRailRef.current) {
+      hasMountedMobileRailRef.current = true;
+      return;
+    }
     const container = mobileRailRef.current;
     if (!container) return;
     const activeEl = container.querySelector<HTMLElement>(
@@ -131,6 +146,8 @@ export function ProjectScrollStage({
   const jumpToProject = (idx: number) => {
     const clampedIdx = Math.min(projects.length - 1, Math.max(0, idx));
     setActiveIndex(clampedIdx);
+
+    if (!isDesktop) return;
 
     const trackEl = trackRef.current;
     if (!trackEl || projects.length <= 1) return;
@@ -153,15 +170,33 @@ export function ProjectScrollStage({
     if (jumpLockTimeoutRef.current) {
       window.clearTimeout(jumpLockTimeoutRef.current);
     }
-    jumpLockTimeoutRef.current = window.setTimeout(() => {
+
+    const releaseLock = () => {
       isProgrammaticJumpRef.current = false;
-    }, 650);
+      window.removeEventListener("scrollend", releaseLock);
+    };
+    window.addEventListener("scrollend", releaseLock, { once: true });
+    jumpLockTimeoutRef.current = window.setTimeout(releaseLock, 1050);
 
     window.scrollTo({
       top: targetY,
       behavior: shouldReduceMotion ? "auto" : "smooth",
     });
   };
+
+  const safeIndex = Math.min(activeIndex, Math.max(0, projects.length - 1));
+  const activeProject = projects[safeIndex];
+  const isMultiProject = projects.length > 1;
+
+  const swipeHandlers = useHorizontalSwipe(
+    () => {
+      if (safeIndex < projects.length - 1) jumpToProject(safeIndex + 1);
+    },
+    () => {
+      if (safeIndex > 0) jumpToProject(safeIndex - 1);
+    },
+    !isDesktop && isMultiProject
+  );
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (shouldReduceMotion || e.pointerType !== "mouse" || !cardRef.current) return;
@@ -182,26 +217,23 @@ export function ProjectScrollStage({
     spotlightOpacity.set(0);
   };
 
-  const safeIndex = Math.min(activeIndex, Math.max(0, projects.length - 1));
-  const activeProject = projects[safeIndex];
-
   if (!activeProject) return null;
 
-  const isMultiProject = projects.length > 1;
-  const trackStyle = isMultiProject
-    ? { minHeight: `calc(100vh + ${(projects.length - 1) * 46}vh)` }
-    : undefined;
+  const trackStyle =
+    isDesktop && isMultiProject
+      ? { minHeight: `calc(100vh + ${(projects.length - 1) * 46}vh)` }
+      : undefined;
 
   return (
     <div ref={trackRef} style={trackStyle} className="relative w-full">
       <div
-        className={`${
-          isMultiProject
-            ? "sticky top-20 min-h-[calc(100dvh-6rem)] flex items-center py-4 sm:py-6"
-            : "py-2"
-        }`}
+        className={
+          isDesktop && isMultiProject
+            ? "sticky top-20 min-h-[calc(100dvh-6rem)] flex items-center py-6"
+            : "py-1"
+        }
       >
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start lg:items-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-8 items-start lg:items-center">
           {/* Mobile Horizontal Selector Rail */}
           {isMultiProject && (
             <div className="lg:hidden w-full">
@@ -217,7 +249,7 @@ export function ProjectScrollStage({
                       type="button"
                       data-mobile-rail-idx={idx}
                       onClick={() => jumpToProject(idx)}
-                      className={`px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-2 ${
+                      className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-2 ${
                         isActive
                           ? "bg-white text-black border-white font-semibold"
                           : "bg-neutral-950/80 text-neutral-400 border-neutral-800 hover:text-white hover:border-neutral-700"
@@ -244,7 +276,6 @@ export function ProjectScrollStage({
               aria-label="Projekt-Auswahl"
               className="hidden lg:flex lg:col-span-4 gap-4 items-stretch"
             >
-              {/* Scroll Progress Line */}
               <div
                 aria-hidden="true"
                 className="relative w-[2px] rounded-full bg-neutral-900 overflow-hidden shrink-0 my-1"
@@ -255,7 +286,6 @@ export function ProjectScrollStage({
                 />
               </div>
 
-              {/* Project Index Items */}
               <LayoutGroup id="sticky-project-rail">
                 <div className="flex-1 flex flex-col gap-1.5">
                   {projects.map((item, idx) => {
@@ -285,7 +315,9 @@ export function ProjectScrollStage({
                         <div className="relative z-10 flex items-start gap-3">
                           <span
                             className={`font-mono text-xs tabular-nums pt-0.5 transition-colors ${
-                              isActive ? "text-white font-semibold" : "text-neutral-600 group-hover:text-neutral-400"
+                              isActive
+                                ? "text-white font-semibold"
+                                : "text-neutral-600 group-hover:text-neutral-400"
                             }`}
                           >
                             {String(idx + 1).padStart(2, "0")}
@@ -315,9 +347,9 @@ export function ProjectScrollStage({
               onPointerMove={handlePointerMove}
               onPointerEnter={handlePointerEnter}
               onPointerLeave={handlePointerLeave}
-              className="relative rounded-[24px] sm:rounded-[32px] border border-neutral-800 bg-neutral-950/95 shadow-[0_24px_80px_rgba(0,0,0,0.75)] overflow-hidden text-left"
+              {...swipeHandlers}
+              className="relative rounded-[22px] sm:rounded-[32px] border border-neutral-800 bg-neutral-950/95 shadow-[0_24px_80px_rgba(0,0,0,0.75)] overflow-hidden text-left"
             >
-              {/* Pointer Spotlight */}
               {!shouldReduceMotion && (
                 <motion.div
                   aria-hidden="true"
@@ -329,21 +361,22 @@ export function ProjectScrollStage({
                 />
               )}
 
-              {/* Subtle Top Edge Light */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
               />
 
               {/* Card Header */}
-              <div className="relative z-10 px-6 sm:px-9 pt-6 sm:pt-8 pb-5 border-b border-neutral-900">
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-400">
+              <div className="relative z-10 px-5 sm:px-9 pt-5 sm:pt-8 pb-4 sm:pb-5 border-b border-neutral-900">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-neutral-400 min-w-0">
                     <span>{activeProject.category}</span>
                     {activeProject.platform && (
                       <>
                         <span aria-hidden="true" className="text-neutral-700">·</span>
-                        <span className="text-neutral-500">{activeProject.platform}</span>
+                        <span className="text-neutral-500 truncate max-w-[200px] sm:max-w-none">
+                          {activeProject.platform}
+                        </span>
                       </>
                     )}
                     {activeProject.status && (
@@ -375,7 +408,7 @@ export function ProjectScrollStage({
                     <button
                       type="button"
                       onClick={() => onOpenFullscreen(activeProject)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900/70 text-[11px] font-medium text-neutral-300 hover:text-white hover:border-neutral-600 transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-[38px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900/70 text-[11px] font-medium text-neutral-300 hover:text-white hover:border-neutral-600 transition-colors cursor-pointer whitespace-nowrap"
                       aria-label={`${activeProject.title} im Vollbild öffnen`}
                     >
                       <Maximize2 size={12} />
@@ -384,14 +417,14 @@ export function ProjectScrollStage({
                   </div>
                 </div>
 
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="popLayout" initial={false}>
                   <motion.h3
                     key={activeProject.id}
-                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white leading-tight"
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white leading-tight break-words"
                   >
                     {activeProject.title}
                   </motion.h3>
@@ -399,7 +432,7 @@ export function ProjectScrollStage({
 
                 {/* Interactive Detail Tabs */}
                 <LayoutGroup id="stage-detail-tabs">
-                  <div className="mt-5 inline-flex items-center gap-1 p-1 rounded-xl bg-neutral-900/80 border border-neutral-800/80">
+                  <div className="mt-4 sm:mt-5 inline-flex max-w-full overflow-x-auto scrollbar-hide items-center gap-1 p-1 rounded-xl bg-neutral-900/80 border border-neutral-800/80">
                     {DETAIL_TABS.map((tab) => {
                       const isTabActive = activeTab === tab.id;
                       return (
@@ -407,7 +440,7 @@ export function ProjectScrollStage({
                           key={tab.id}
                           type="button"
                           onClick={() => setActiveTab(tab.id)}
-                          className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          className={`relative min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                             isTabActive
                               ? "text-black font-semibold"
                               : "text-neutral-400 hover:text-white"
@@ -434,15 +467,15 @@ export function ProjectScrollStage({
               </div>
 
               {/* Card Interactive Content Body */}
-              <div className="relative z-10 px-6 sm:px-9 py-6 sm:py-7 min-h-[290px] sm:min-h-[310px] flex flex-col justify-between">
-                <AnimatePresence mode="wait">
+              <div className="relative z-10 px-5 sm:px-9 py-5 sm:py-7 lg:min-h-[300px] flex flex-col justify-between">
+                <AnimatePresence mode="popLayout" initial={false}>
                   <motion.div
                     key={`${activeProject.id}-${activeTab}`}
-                    initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="space-y-5"
+                    exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-4 sm:space-y-5"
                   >
                     {activeTab === "overview" && (
                       <>
@@ -454,8 +487,8 @@ export function ProjectScrollStage({
                           {getProjectNote(activeProject)}
                         </p>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                          <div className="p-3.5 rounded-2xl bg-neutral-900/45 border border-neutral-800/80">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
+                          <div className="p-3 sm:p-3.5 rounded-2xl bg-neutral-900/45 border border-neutral-800/80">
                             <div className="text-[11px] font-mono text-neutral-500 mb-1">
                               Status
                             </div>
@@ -474,7 +507,7 @@ export function ProjectScrollStage({
                             </div>
                           </div>
 
-                          <div className="p-3.5 rounded-2xl bg-neutral-900/45 border border-neutral-800/80">
+                          <div className="p-3 sm:p-3.5 rounded-2xl bg-neutral-900/45 border border-neutral-800/80">
                             <div className="text-[11px] font-mono text-neutral-500 mb-1">
                               Plattform
                             </div>
@@ -483,7 +516,7 @@ export function ProjectScrollStage({
                             </div>
                           </div>
 
-                          <div className="p-3.5 rounded-2xl bg-neutral-900/45 border border-neutral-800/80">
+                          <div className="p-3 sm:p-3.5 rounded-2xl bg-neutral-900/45 border border-neutral-800/80">
                             <div className="text-[11px] font-mono text-neutral-500 mb-1">
                               Version
                             </div>
@@ -498,7 +531,7 @@ export function ProjectScrollStage({
                     {activeTab === "features" && (
                       <div className="space-y-4">
                         {activeProject.features && activeProject.features.length > 0 ? (
-                          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                             {activeProject.features.map((feat, idx) => (
                               <motion.li
                                 key={feat}
@@ -533,7 +566,7 @@ export function ProjectScrollStage({
                     )}
 
                     {activeTab === "tech" && (
-                      <div className="space-y-5">
+                      <div className="space-y-4 sm:space-y-5">
                         <div>
                           <div className="text-xs font-mono text-neutral-500 mb-2.5">
                             Eingesetzte Technologien
@@ -580,7 +613,7 @@ export function ProjectScrollStage({
                 </AnimatePresence>
 
                 {/* Card Bottom Action Bar */}
-                <div className="mt-6 pt-5 border-t border-neutral-900 flex flex-wrap items-center justify-between gap-3">
+                <div className="mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-neutral-900 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     {isMultiProject && (
                       <>
@@ -589,35 +622,38 @@ export function ProjectScrollStage({
                           disabled={safeIndex === 0}
                           onClick={() => jumpToProject(safeIndex - 1)}
                           aria-label="Vorheriges Projekt"
-                          className="p-2 rounded-xl border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                          className="w-11 h-11 lg:w-9 lg:h-9 rounded-xl border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center justify-center cursor-pointer"
                         >
-                          <ChevronLeft size={15} />
+                          <ChevronLeft size={16} />
                         </button>
                         <button
                           type="button"
                           disabled={safeIndex === projects.length - 1}
                           onClick={() => jumpToProject(safeIndex + 1)}
                           aria-label="Nächstes Projekt"
-                          className="p-2 rounded-xl border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                          className="w-11 h-11 lg:w-9 lg:h-9 rounded-xl border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center justify-center cursor-pointer"
                         >
-                          <ChevronRight size={15} />
+                          <ChevronRight size={16} />
                         </button>
-                        <span className="hidden sm:inline text-xs text-neutral-500 ml-1">
-                          {safeIndex < projects.length - 1
-                            ? "Runterscrollen für nächstes Projekt"
-                            : "Ende der Highlights"}
+                        <span className="text-xs text-neutral-500 ml-1">
+                          <span className="lg:hidden">Wischen oder tippen</span>
+                          <span className="hidden lg:inline">
+                            {safeIndex < projects.length - 1
+                              ? "Runterscrollen für nächstes Projekt"
+                              : "Ende der Highlights"}
+                          </span>
                         </span>
                       </>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                     {activeProject.discordInvite && (
                       <a
                         href={activeProject.discordInvite}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="bg-[#5865F2] text-white px-4 py-2.5 rounded-xl text-xs font-semibold hover:bg-[#4752c4] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                        className="flex-1 sm:flex-none min-h-[44px] bg-[#5865F2] text-white px-4 py-2.5 rounded-xl text-xs font-semibold hover:bg-[#4752c4] transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                       >
                         <MessageSquare size={14} />
                         <span>Discord</span>
@@ -629,7 +665,7 @@ export function ProjectScrollStage({
                         href={activeProject.link}
                         target={activeProject.link.startsWith("mailto:") ? "_self" : "_blank"}
                         rel="noopener noreferrer"
-                        className="bg-white text-black px-4 py-2.5 rounded-xl text-xs font-semibold hover:bg-neutral-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                        className="flex-1 sm:flex-none min-h-[44px] bg-white text-black px-4 py-2.5 rounded-xl text-xs font-semibold hover:bg-neutral-200 transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                       >
                         <span>
                           {activeProject.id === "flazzy-mcp"

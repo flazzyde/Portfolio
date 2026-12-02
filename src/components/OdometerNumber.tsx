@@ -71,7 +71,7 @@ function OdometerDigit({
 
   return (
     <span
-      className="relative inline-block h-[1.2em] w-[1ch] overflow-hidden align-middle"
+      className="relative inline-block h-[1.2em] leading-[1.2em] w-[1ch] overflow-hidden align-middle"
       aria-hidden="true"
     >
       <motion.span
@@ -81,7 +81,7 @@ function OdometerDigit({
         {slots.map((n, idx) => (
           <span
             key={idx}
-            className="flex h-[1.2em] w-full shrink-0 items-center justify-center leading-none select-none"
+            className="flex h-[1.2em] leading-[1.2em] w-full shrink-0 items-center justify-center select-none"
           >
             {n}
           </span>

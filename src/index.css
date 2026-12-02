@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -31,4 +31,67 @@
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
+}
+
+/* Accessibility Modes */
+html.a11y-large {
+  font-size: 17px;
+}
+
+@media (min-width: 640px) {
+  html.a11y-large {
+    font-size: 18px;
+  }
+}
+
+html.a11y-bold body,
+html.a11y-bold p,
+html.a11y-bold li,
+html.a11y-bold span,
+html.a11y-bold a,
+html.a11y-bold button,
+html.a11y-bold input,
+html.a11y-bold textarea {
+  font-weight: 600 !important;
+}
+
+html.a11y-bold h1,
+html.a11y-bold h2,
+html.a11y-bold h3,
+html.a11y-bold h4,
+html.a11y-bold .font-bold {
+  font-weight: 800 !important;
+}
+
+html.a11y-contrast .text-neutral-500,
+html.a11y-contrast .text-neutral-400 {
+  color: #e5e5e5 !important;
+}
+
+html.a11y-contrast .text-neutral-300 {
+  color: #ffffff !important;
+}
+
+html.a11y-contrast .border-neutral-900,
+html.a11y-contrast .border-neutral-800,
+html.a11y-contrast .border-neutral-800\/90,
+html.a11y-contrast .border-neutral-800\/80 {
+  border-color: rgba(255, 255, 255, 0.38) !important;
+}
+
+html.a11y-contrast *:focus-visible {
+  outline: 2px solid #ffffff !important;
+  outline-offset: 2px !important;
+}
+
+html.a11y-no-motion {
+  scroll-behavior: auto !important;
+}
+
+html.a11y-no-motion *,
+html.a11y-no-motion *::before,
+html.a11y-no-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
 }

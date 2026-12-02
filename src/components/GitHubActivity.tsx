@@ -228,8 +228,8 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
     };
   }, [username, refreshTick]);
 
-  // Group contributions into Sunday-Saturday weeks (like GitHub's heatmap)
-  const weeks = useMemo(() => {
+  // Group real contributions into Sunday-Saturday weeks
+  const liveWeeks = useMemo(() => {
     if (!activity?.contributions?.length) return [];
     const days = activity.contributions;
     const firstDate = new Date(`${days[0].date}T00:00:00`);
@@ -247,13 +247,15 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
     return grouped;
   }, [activity]);
 
+  const hasLiveGrid = Boolean(!loading && !errorType && activity && liveWeeks.length > 0);
+
   const monthLabels = useMemo(() => {
-    if (!weeks.length) return [];
+    if (!hasLiveGrid) return [];
     const labels: Array<{ weekIndex: number; label: string }> = [];
     let lastMonth = -1;
     const formatter = new Intl.DateTimeFormat("de-DE", { month: "short" });
 
-    weeks.forEach((week, idx) => {
+    liveWeeks.forEach((week, idx) => {
       const firstValidDay = week.find((d) => d !== null);
       if (!firstValidDay) return;
       const date = new Date(`${firstValidDay.date}T00:00:00`);
@@ -264,13 +266,13 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
       }
     });
     return labels;
-  }, [weeks]);
+  }, [hasLiveGrid, liveWeeks]);
 
   useEffect(() => {
-    if (!loading && weeks.length > 0 && scrollContainerRef.current) {
+    if (hasLiveGrid && scrollContainerRef.current) {
       scrollContainerRef.current.scrollLeft = scrollContainerRef.current.scrollWidth;
     }
-  }, [loading, weeks.length]);
+  }, [hasLiveGrid, liveWeeks.length]);
 
   const activeDaysCount = useMemo(() => {
     if (!activity?.contributions?.length) return 0;
@@ -286,7 +288,7 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="mt-8 sm:mt-10 rounded-3xl border border-neutral-800/90 bg-neutral-950/75 p-6 sm:p-8"
+      className="mt-8 sm:mt-10 rounded-3xl border border-neutral-800/90 bg-neutral-950/75 p-5 sm:p-8"
       id="github-activity"
     >
       {/* Card Header */}
@@ -300,7 +302,7 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
               GitHub-Aktivität
             </h3>
             <p className="text-xs sm:text-sm text-neutral-400">
-              {activity ? (
+              {activity && !errorType ? (
                 <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <OdometerNumber
                     value={activity.totalLastYear}
@@ -342,184 +344,172 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
                   <span>öffentliche Repositories</span>
                 </span>
               ) : (
-                <span>Live-Daten über die GitHub API (@{username || "github"})</span>
+                <span>
+                  {loading
+                    ? `Live-Daten von @${username || "github"} werden geladen...`
+                    : errorType === "rate-limit"
+                    ? "GitHub-API-Limit kurzzeitig erreicht."
+                    : "Live-GitHub-Daten aktuell nicht erreichbar."}
+                </span>
               )}
             </p>
           </div>
         </div>
 
-        <a
-          href={activity?.user.html_url || githubUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-300 hover:text-white border border-neutral-800 hover:border-neutral-600 bg-neutral-900/60 px-3.5 py-2 rounded-xl transition-colors w-fit shrink-0"
-        >
-          <span>@{activity?.user.login || username}</span>
-          <ArrowUpRight size={14} />
-        </a>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {errorType && !loading && (
+            <button
+              type="button"
+              onClick={() => setRefreshTick((t) => t + 1)}
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 rounded-xl border border-neutral-800 bg-neutral-900/60 text-xs font-medium text-neutral-300 hover:text-white hover:border-neutral-600 transition-colors cursor-pointer shrink-0"
+              aria-label="GitHub-Daten erneut laden"
+            >
+              <RefreshCw size={13} />
+              <span>Aktualisieren</span>
+            </button>
+          )}
+          <a
+            href={activity?.user.html_url || githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-300 hover:text-white border border-neutral-800 hover:border-neutral-600 bg-neutral-900/60 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl transition-colors w-fit shrink-0"
+          >
+            <span>@{activity?.user.login || username}</span>
+            <ArrowUpRight size={14} />
+          </a>
+        </div>
       </div>
 
-      {/* Loading Skeleton */}
-      {loading && (
-        <div className="py-4 space-y-3" aria-busy="true" aria-label="Lade GitHub-Aktivität">
-          <div className="h-[104px] w-full rounded-xl bg-neutral-900/60 animate-pulse" />
-          <div className="flex justify-between items-center">
-            <div className="h-3.5 w-44 rounded bg-neutral-900/70 animate-pulse" />
-            <div className="h-3.5 w-24 rounded bg-neutral-900/70 animate-pulse" />
-          </div>
+      {/* Content */}
+      {loading ? (
+        <div className="h-[132px] rounded-2xl border border-neutral-900 bg-neutral-900/25 animate-pulse flex items-center justify-center text-xs font-mono text-neutral-500">
+          Lade GitHub-Beiträge...
         </div>
-      )}
-
-      {/* Error / Empty Honest State (No Mock Data) */}
-      {!loading && errorType && (
-        <div className="rounded-2xl border border-neutral-900 bg-neutral-900/30 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-neutral-200">
-              {errorType === "not-found"
-                ? `GitHub-Profil „@${username}“ aktuell nicht gefunden`
-                : errorType === "rate-limit"
-                ? "GitHub-API-Anfragelimit kurzzeitig erreicht"
-                : "GitHub-Aktivitätsdaten konnten nicht geladen werden"}
-            </p>
-            <p className="text-xs text-neutral-500 leading-relaxed max-w-2xl">
-              {errorType === "not-found"
-                ? "Die öffentliche GitHub-API hat für diesen Benutzernamen keine Daten zurückgeliefert. Sobald ein aktives öffentliches Profil hinterlegt ist, erscheint hier automatisch der Contribution-Graph."
-                : "Bitte versuche es in einem Moment erneut oder öffne das Profil direkt auf GitHub."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setRefreshTick((t) => t + 1)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-neutral-800 bg-neutral-950 text-xs font-medium text-neutral-300 hover:text-white hover:border-neutral-600 transition-colors cursor-pointer shrink-0 w-fit"
-          >
-            <RefreshCw size={13} />
-            <span>Erneut prüfen</span>
-          </button>
+      ) : errorType || !hasLiveGrid ? (
+        <div className="rounded-2xl border border-neutral-900 bg-neutral-900/25 px-4 py-6 text-center text-xs sm:text-sm text-neutral-400">
+          {errorType === "rate-limit"
+            ? "Das öffentliche GitHub-API-Kontingent ist vorübergehend ausgeschöpft. Besuche das Profil direkt über den Link oben rechts."
+            : "Die GitHub-Aktivität konnte aktuell nicht geladen werden."}
         </div>
-      )}
-
-      {/* Real Contribution Heatmap + Recent Repos */}
-      {!loading && !errorType && activity && (
+      ) : (
         <div className="space-y-6">
-          {weeks.length > 0 ? (
-            <div>
-              <div
-                ref={scrollContainerRef}
-                className="overflow-x-auto pb-2 scrollbar-hide"
-              >
-                <div className="inline-block min-w-full">
-                  {/* Month Labels */}
-                  <div className="flex gap-[3px] mb-1.5 text-[10px] font-mono text-neutral-500 pl-0">
-                    {weeks.map((_, idx) => {
-                      const found = monthLabels.find((m) => m.weekIndex === idx);
-                      return (
-                        <div key={idx} className="w-[11px] sm:w-[12px] shrink-0 overflow-visible">
-                          {found ? (
-                            <motion.span
-                              initial={shouldReduceMotion ? false : { opacity: 0 }}
-                              animate={dataReadyInView ? { opacity: 1 } : undefined}
-                              transition={{
-                                duration: 0.25,
-                                delay: shouldReduceMotion ? 0 : idx * 0.011,
-                              }}
-                              className="whitespace-nowrap inline-block"
-                            >
-                              {found.label}
-                            </motion.span>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                  </div>
+          <div>
+            <div
+              ref={scrollContainerRef}
+              className="overflow-x-auto pb-2 scrollbar-hide"
+            >
+              <div className="inline-block min-w-full">
+                {/* Month Labels */}
+                <div className="flex gap-[3px] mb-1.5 text-[10px] font-mono text-neutral-500 pl-0">
+                  {liveWeeks.map((_, idx) => {
+                    const found = monthLabels.find((m) => m.weekIndex === idx);
+                    return (
+                      <div key={idx} className="w-[11px] sm:w-[12px] shrink-0 overflow-visible">
+                        {found ? (
+                          <motion.span
+                            initial={shouldReduceMotion ? false : { opacity: 0 }}
+                            animate={isInView ? { opacity: 1 } : undefined}
+                            transition={{
+                              duration: 0.25,
+                              delay: shouldReduceMotion ? 0 : idx * 0.009,
+                            }}
+                            className="whitespace-nowrap inline-block"
+                          >
+                            {found.label}
+                          </motion.span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
 
-                  {/* Contribution Grid with Left-to-Right Column Wave Reveal */}
-                  <div className="flex gap-[3px]">
-                    {weeks.map((week, weekIdx) => (
-                      <motion.div
-                        key={weekIdx}
-                        initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.72, y: 4 }}
-                        animate={dataReadyInView ? { opacity: 1, scale: 1, y: 0 } : undefined}
-                        transition={{
-                          duration: 0.28,
-                          delay: shouldReduceMotion ? 0 : weekIdx * 0.011,
-                          ease: [0.16, 1, 0.3, 1],
-                        }}
-                        className="flex flex-col gap-[3px] shrink-0"
-                      >
-                        {week.map((day, dayIdx) =>
-                          day ? (
-                            <button
-                              key={day.date}
-                              type="button"
-                              onMouseEnter={() => setHoveredDay(day)}
-                              onFocus={() => setHoveredDay(day)}
-                              onMouseLeave={() => setHoveredDay(null)}
-                              onBlur={() => setHoveredDay(null)}
-                              aria-label={`${day.count} ${day.count === 1 ? "Beitrag" : "Beiträge"} am ${formatDateGerman(day.date)}`}
-                              className={`w-[11px] h-[11px] sm:w-[12px] sm:h-[12px] rounded-[3px] border transition-transform duration-150 hover:scale-125 focus:scale-125 focus:outline-none focus:ring-1 focus:ring-white/60 ${getLevelClass(day.level)}`}
-                            />
-                          ) : (
+                {/* 52x7 Contribution Grid */}
+                <div className="flex gap-[3px]">
+                  {liveWeeks.map((week, weekIdx) => (
+                    <motion.div
+                      key={weekIdx}
+                      initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.8, y: 3 }}
+                      animate={isInView ? { opacity: 1, scale: 1, y: 0 } : undefined}
+                      transition={{
+                        duration: 0.24,
+                        delay: shouldReduceMotion ? 0 : weekIdx * 0.008,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
+                      className="flex flex-col gap-[3px] shrink-0"
+                    >
+                      {week.map((day, dayIdx) => {
+                        if (!day) {
+                          return (
                             <div
                               key={`empty-${weekIdx}-${dayIdx}`}
                               className="w-[11px] h-[11px] sm:w-[12px] sm:h-[12px]"
                               aria-hidden="true"
                             />
-                          )
-                        )}
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+                          );
+                        }
 
-              {/* Hover Readout + Legend */}
-              <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-neutral-500">
-                <div className="font-mono min-h-[18px] text-neutral-400">
-                  <AnimatePresence mode="wait">
-                    <motion.span
-                      key={hoveredDay ? hoveredDay.date : "idle"}
-                      initial={shouldReduceMotion ? false : { opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={shouldReduceMotion ? undefined : { opacity: 0 }}
-                      transition={{ duration: 0.12 }}
-                      className="inline-block"
-                    >
-                      {hoveredDay ? (
-                        <span>
-                          <span className="text-white font-medium tabular-nums">
-                            {hoveredDay.count}
-                          </span>{" "}
-                          {hoveredDay.count === 1 ? "Beitrag" : "Beiträge"} am{" "}
-                          {formatDateGerman(hoveredDay.date)}
-                        </span>
-                      ) : (
-                        <span>Fahre über ein Feld, um die Tagesaktivität zu sehen.</span>
-                      )}
-                    </motion.span>
-                  </AnimatePresence>
-                </div>
-
-                <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 shrink-0">
-                  <span>Weniger</span>
-                  {[0, 1, 2, 3, 4].map((lvl) => (
-                    <span
-                      key={lvl}
-                      aria-hidden="true"
-                      className={`w-[10px] h-[10px] rounded-[2px] border ${getLevelClass(lvl)}`}
-                    />
+                        return (
+                          <button
+                            key={day.date}
+                            type="button"
+                            onMouseEnter={() => setHoveredDay(day)}
+                            onFocus={() => setHoveredDay(day)}
+                            onMouseLeave={() => setHoveredDay(null)}
+                            onBlur={() => setHoveredDay(null)}
+                            aria-label={`${day.count} ${day.count === 1 ? "Beitrag" : "Beiträge"} am ${formatDateGerman(day.date)}`}
+                            className={`w-[11px] h-[11px] sm:w-[12px] sm:h-[12px] rounded-[3px] border transition-transform duration-150 hover:scale-125 focus:scale-125 focus:outline-none focus:ring-1 focus:ring-white/60 ${getLevelClass(day.level)}`}
+                          />
+                        );
+                      })}
+                    </motion.div>
                   ))}
-                  <span>Mehr</span>
                 </div>
               </div>
             </div>
-          ) : (
-            <p className="text-xs text-neutral-500">
-              Keine öffentlichen Beitragsdaten für die letzten 12 Monate verfügbar.
-            </p>
-          )}
 
-          {/* Recently Updated Public Repositories with Staggered Entrance */}
-          {activity.repos.length > 0 && (
+            {/* Hover Readout + Legend */}
+            <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-neutral-500">
+              <div className="font-mono min-h-[18px] text-neutral-400">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={hoveredDay ? hoveredDay.date : "idle"}
+                    initial={shouldReduceMotion ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+                    transition={{ duration: 0.12 }}
+                    className="inline-block"
+                  >
+                    {hoveredDay ? (
+                      <span>
+                        <span className="text-white font-medium tabular-nums">
+                          {hoveredDay.count}
+                        </span>{" "}
+                        {hoveredDay.count === 1 ? "Beitrag" : "Beiträge"} am{" "}
+                        {formatDateGerman(hoveredDay.date)}
+                      </span>
+                    ) : (
+                      <span>Fahre über ein Feld für Tagesdetails.</span>
+                    )}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+
+              <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 shrink-0">
+                <span>Weniger</span>
+                {[0, 1, 2, 3, 4].map((lvl) => (
+                  <span
+                    key={lvl}
+                    aria-hidden="true"
+                    className={`w-[10px] h-[10px] rounded-[2px] border ${getLevelClass(lvl)}`}
+                  />
+                ))}
+                <span>Mehr</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Recently Updated Public Repositories */}
+          {activity && activity.repos.length > 0 && (
             <div className="pt-5 border-t border-neutral-900">
               <div className="text-xs font-medium text-neutral-400 mb-3 flex items-center gap-2">
                 <GitCommitHorizontal size={14} className="text-neutral-500" />
@@ -536,8 +526,8 @@ export function GitHubActivity({ githubUrl }: GitHubActivityProps) {
                     animate={dataReadyInView ? { opacity: 1, y: 0 } : undefined}
                     whileHover={shouldReduceMotion ? undefined : { y: -2 }}
                     transition={{
-                      duration: 0.36,
-                      delay: shouldReduceMotion ? 0 : 0.22 + idx * 0.08,
+                      duration: 0.34,
+                      delay: shouldReduceMotion ? 0 : 0.18 + idx * 0.06,
                       ease: [0.16, 1, 0.3, 1],
                     }}
                     className="group p-4 rounded-2xl border border-neutral-900 bg-neutral-900/30 hover:border-neutral-700 hover:bg-neutral-900/60 transition-colors flex flex-col justify-between gap-2"

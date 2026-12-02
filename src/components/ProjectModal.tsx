@@ -92,7 +92,7 @@ function ShowcaseSlot({
       ref={handleRefs}
       data-project-index={index}
       onClick={onClose}
-      className="min-h-[86dvh] sm:min-h-[92dvh] w-full snap-start sm:snap-center flex items-center justify-center px-4 sm:px-8 lg:px-12 py-12 sm:py-16"
+      className="min-h-[86dvh] sm:min-h-[92dvh] w-full snap-start sm:snap-center flex items-center justify-center px-3.5 sm:px-8 lg:px-12 py-12 sm:py-16"
     >
       <motion.article
         style={
@@ -115,7 +115,7 @@ function ShowcaseSlot({
         />
 
         {/* Card Header */}
-        <div className="px-6 sm:px-10 pt-6 sm:pt-8 pb-5 border-b border-neutral-900">
+        <div className="px-5 sm:px-10 pt-5 sm:pt-8 pb-4 sm:pb-5 border-b border-neutral-900">
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-400 mb-2">
             <span>{item.category}</span>
             {item.platform && (
@@ -134,7 +134,7 @@ function ShowcaseSlot({
         </div>
 
         {/* Full Project Details Body */}
-        <div className="px-6 sm:px-10 py-6 sm:py-8">
+        <div className="px-5 sm:px-10 py-5 sm:py-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
             {/* Left Column */}
             <div className="lg:col-span-7 space-y-6">
@@ -264,7 +264,7 @@ function ShowcaseSlot({
                     href={item.link}
                     target={item.link.startsWith("mailto:") ? "_self" : "_blank"}
                     rel="noopener noreferrer"
-                    className="bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-neutral-200 transition-colors text-center flex items-center justify-center gap-2 text-sm"
+                    className="min-h-[44px] bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-neutral-200 transition-colors text-center flex items-center justify-center gap-2 text-sm"
                   >
                     <span>
                       {item.id === "flazzy-mcp"
@@ -284,7 +284,7 @@ function ShowcaseSlot({
                     href={item.discordInvite}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-[#5865F2] text-white px-5 py-3 rounded-xl font-semibold hover:bg-[#4752c4] transition-colors text-center flex items-center justify-center gap-2 text-sm"
+                    className="min-h-[44px] bg-[#5865F2] text-white px-5 py-3 rounded-xl font-semibold hover:bg-[#4752c4] transition-colors text-center flex items-center justify-center gap-2 text-sm"
                   >
                     <MessageSquare size={15} />
                     <span>Discord Server joinen</span>
@@ -435,7 +435,7 @@ export function ProjectModal({
           aria-label="Projekt-Showcase"
         >
           {/* Fixed Top-Right Close & Position Controls */}
-          <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-30 flex items-center gap-2.5 sm:gap-3">
+          <div className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] sm:top-6 sm:right-6 z-30 flex items-center gap-2.5 sm:gap-3">
             {projects.length > 1 && (
               <span className="font-mono text-xs text-neutral-300 tabular-nums px-2.5 py-1.5 rounded-xl border border-neutral-800 bg-neutral-950/90 backdrop-blur-md">
                 {activeIndex + 1} / {projects.length}
@@ -449,7 +449,7 @@ export function ProjectModal({
               type="button"
               onClick={onClose}
               aria-label="Showcase schließen"
-              className="w-10 h-10 rounded-xl border border-neutral-700/90 bg-neutral-950/90 text-neutral-300 hover:text-white hover:border-neutral-500 hover:bg-neutral-900 backdrop-blur-md shadow-lg transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="w-11 h-11 rounded-xl border border-neutral-700/90 bg-neutral-950/90 text-neutral-300 hover:text-white hover:border-neutral-500 hover:bg-neutral-900 backdrop-blur-md shadow-lg transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               <X size={18} />
             </button>
@@ -458,7 +458,7 @@ export function ProjectModal({
           {/* Smooth Scroll-Animated Vertical Container */}
           <div
             ref={scrollContainerRef}
-            className="h-[100dvh] w-full overflow-y-auto snap-y snap-proximity"
+            className="h-[100dvh] w-full overflow-y-auto snap-y snap-proximity pb-[env(safe-area-inset-bottom)]"
           >
             {projects.map((item, idx) => (
               <ShowcaseSlot

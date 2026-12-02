@@ -68,7 +68,7 @@ export function LegalSection({
                     id="legal-tab-impressum"
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                     onClick={() => onTabChange("impressum")}
-                    className={`relative px-4 py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+                    className={`relative px-4 min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap flex items-center gap-2 cursor-pointer ${
                       activeTab === "impressum"
                         ? "text-black font-semibold"
                         : "text-neutral-400 hover:text-white"
@@ -94,7 +94,7 @@ export function LegalSection({
                     id="legal-tab-datenschutz"
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                     onClick={() => onTabChange("datenschutz")}
-                    className={`relative px-4 py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+                    className={`relative px-4 min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap flex items-center gap-2 cursor-pointer ${
                       activeTab === "datenschutz"
                         ? "text-black font-semibold"
                         : "text-neutral-400 hover:text-white"
@@ -117,11 +117,11 @@ export function LegalSection({
                 </div>
               </LayoutGroup>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={handleCopyText}
-                  className="py-2.5 px-4 rounded-xl border border-neutral-800 text-xs font-medium text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors flex items-center gap-2 cursor-pointer"
+                  className="min-h-[44px] py-2.5 px-4 rounded-xl border border-neutral-800 text-xs font-medium text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors flex items-center gap-2 cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -139,7 +139,7 @@ export function LegalSection({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="py-2.5 px-4 rounded-xl border border-neutral-800 text-xs font-medium text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] py-2.5 px-4 rounded-xl border border-neutral-800 text-xs font-medium text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <ChevronUp size={14} />
                   <span>Schließen</span>
@@ -148,7 +148,7 @@ export function LegalSection({
             </div>
 
             {/* Main Legal Content Container */}
-            <div className="bg-neutral-900/50 rounded-[24px] sm:rounded-[32px] p-6 sm:p-12 md:p-16 border border-neutral-800 relative overflow-hidden text-left">
+            <div className="bg-neutral-900/50 rounded-[24px] sm:rounded-[32px] p-5 sm:p-12 md:p-16 border border-neutral-800 relative overflow-hidden text-left">
               {/* Subtle background watermark */}
               <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
                 <Scale size={280} />
@@ -185,7 +185,7 @@ export function LegalSection({
               onClick={() => {
                 onTabChange("impressum");
               }}
-              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl border border-neutral-800 bg-neutral-950/80 text-neutral-400 hover:text-white hover:border-neutral-600 hover:bg-neutral-900/70 transition-colors font-sans font-medium text-sm cursor-pointer"
+              className="inline-flex items-center justify-center gap-2.5 min-h-[44px] px-6 py-3 rounded-xl border border-neutral-800 bg-neutral-950/80 text-neutral-400 hover:text-white hover:border-neutral-600 hover:bg-neutral-900/70 transition-colors font-sans font-medium text-sm cursor-pointer"
             >
               <Scale size={15} />
               <span>Impressum &amp; Datenschutz anzeigen</span>

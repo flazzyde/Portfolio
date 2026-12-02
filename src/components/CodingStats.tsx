@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
-import { FolderCode, RotateCcw } from "lucide-react";
+import { ArrowUpRight, FolderCode, RotateCcw } from "lucide-react";
 import { OdometerNumber } from "./OdometerNumber";
 
 interface ExtensionStat {
@@ -8,6 +8,7 @@ interface ExtensionStat {
   label: string;
   count: number;
   barClass: string;
+  projectCategory?: string;
 }
 
 interface SummaryMetric {
@@ -22,14 +23,14 @@ interface SummaryMetric {
 const TOTAL_FILES_REFERENCE = 50490;
 
 const TOP_EXTENSION_STATS: ExtensionStat[] = [
-  { ext: ".ts", label: "TypeScript", count: 19658, barClass: "bg-white/90" },
-  { ext: ".js", label: "JavaScript", count: 15888, barClass: "bg-neutral-300/85" },
+  { ext: ".ts", label: "TypeScript", count: 19658, barClass: "bg-white/90", projectCategory: "Web" },
+  { ext: ".js", label: "JavaScript", count: 15888, barClass: "bg-neutral-300/85", projectCategory: "Tools" },
   { ext: ".xml", label: "XML", count: 4597, barClass: "bg-neutral-500/80" },
-  { ext: ".h", label: "C / C++ Header", count: 3120, barClass: "bg-neutral-600/85" },
+  { ext: ".h", label: "C / C++ Header", count: 3120, barClass: "bg-neutral-600/85", projectCategory: "Tools" },
   { ext: ".json", label: "JSON", count: 2118, barClass: "bg-neutral-700" },
-  { ext: ".py", label: "Python", count: 1791, barClass: "bg-emerald-400/85" },
+  { ext: ".py", label: "Python", count: 1791, barClass: "bg-emerald-400/85", projectCategory: "Bots" },
   { ext: ".md", label: "Markdown", count: 1401, barClass: "bg-neutral-700/80" },
-  { ext: ".tsx", label: "TypeScript JSX", count: 549, barClass: "bg-emerald-500/70" },
+  { ext: ".tsx", label: "TypeScript JSX", count: 549, barClass: "bg-emerald-500/70", projectCategory: "Web" },
 ];
 
 const MAX_EXTENSION_COUNT = TOP_EXTENSION_STATS[0].count;
@@ -77,16 +78,26 @@ const formatPercent = (count: number) =>
     maximumFractionDigits: 1,
   });
 
-export function CodingStats() {
+interface CodingStatsProps {
+  onFilterProjectsByCategory?: (category: string) => void;
+}
+
+export function CodingStats({ onFilterProjectsByCategory }: CodingStatsProps = {}) {
   const [hoveredExt, setHoveredExt] = useState<string | null>(null);
+  const [pinnedExt, setPinnedExt] = useState<string | null>(null);
   const [animationRunId, setAnimationRunId] = useState(0);
   const shouldReduceMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(containerRef, { once: true, amount: 0.12 });
 
-  const activeExtension = hoveredExt
-    ? TOP_EXTENSION_STATS.find((item) => item.ext === hoveredExt) ?? null
+  const focusedExtKey = hoveredExt ?? pinnedExt;
+  const activeExtension = focusedExtKey
+    ? TOP_EXTENSION_STATS.find((item) => item.ext === focusedExtKey) ?? null
     : null;
+
+  const togglePin = (ext: string) => {
+    setPinnedExt((prev) => (prev === ext ? null : ext));
+  };
 
   const handleReplay = () => {
     setAnimationRunId((prev) => prev + 1);
@@ -99,7 +110,7 @@ export function CodingStats() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="mt-6 sm:mt-8 rounded-3xl border border-neutral-800/90 bg-neutral-950/75 p-6 sm:p-8 text-left"
+      className="mt-6 sm:mt-8 rounded-3xl border border-neutral-800/90 bg-neutral-950/75 p-5 sm:p-8 text-left"
       id="coding-drive-stats"
     >
       {/* Header */}
@@ -110,10 +121,10 @@ export function CodingStats() {
           </div>
           <div>
             <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
-              Coding-Laufwerk Statistik
+              Codebasis-Statistik
             </h3>
             <p className="text-xs sm:text-sm text-neutral-400">
-              Lokaler Python-Scan über Laufwerk <span className="font-mono text-neutral-300">G:\</span>{" "}
+              Gesamtübersicht{" "}
               <span aria-hidden="true" className="mx-1.5 text-neutral-700">·</span>
               ohne <span className="font-mono text-neutral-300">node_modules</span>,{" "}
               <span className="font-mono text-neutral-300">.venv</span>,{" "}
@@ -123,14 +134,14 @@ export function CodingStats() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-3 shrink-0 self-start sm:self-auto">
           <span className="font-mono text-xs text-neutral-500 tabular-nums whitespace-nowrap">
             Top {TOP_EXTENSION_STATS.length} Code-Endungen
           </span>
           <button
             type="button"
             onClick={handleReplay}
-            className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-800 bg-neutral-900/60 hover:border-neutral-600 hover:bg-neutral-900 text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="group inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 sm:px-3 py-2.5 sm:py-1.5 rounded-xl border border-neutral-800 bg-neutral-900/60 hover:border-neutral-600 hover:bg-neutral-900 text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
             aria-label="Zahlen- und Balken-Animation erneut abspielen"
           >
             <motion.span
@@ -186,24 +197,37 @@ export function CodingStats() {
 
       {/* Proportional Language Distribution Bar with Staggered Build & Interactive Focus */}
       <div className="mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 mb-2 min-h-[20px]">
-          <span>Größte Code-Endungen</span>
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={activeExtension ? activeExtension.ext : "default"}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -3 }}
-              transition={{ duration: 0.14, ease: "easeOut" }}
-              className={`font-mono tabular-nums ${
-                activeExtension ? "text-white" : "text-neutral-400"
-              }`}
-            >
-              {activeExtension
-                ? `${activeExtension.ext} (${activeExtension.label}) · ${formatInt(activeExtension.count)} Dateien (${formatPercent(activeExtension.count)} %)`
-                : "50.000+ Dateien gesamt"}
-            </motion.span>
-          </AnimatePresence>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 mb-2 min-h-[24px]">
+          <span>Größte Code-Endungen {pinnedExt ? "· Klick zum Lösen" : "· Klick für Details"}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={activeExtension ? activeExtension.ext : "default"}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -3 }}
+                transition={{ duration: 0.12, ease: "easeOut" }}
+                className={`font-mono tabular-nums ${
+                  activeExtension ? "text-white" : "text-neutral-400"
+                }`}
+              >
+                {activeExtension
+                  ? `${activeExtension.ext} (${activeExtension.label}) · ${formatInt(activeExtension.count)} Dateien (${formatPercent(activeExtension.count)} %)`
+                  : "50.000+ Dateien gesamt"}
+              </motion.span>
+            </AnimatePresence>
+
+            {activeExtension?.projectCategory && onFilterProjectsByCategory && (
+              <button
+                type="button"
+                onClick={() => onFilterProjectsByCategory(activeExtension.projectCategory!)}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-neutral-700 bg-neutral-900 text-[11px] font-medium text-neutral-200 hover:text-white hover:border-neutral-500 transition-colors cursor-pointer"
+              >
+                <span>Kategorie {activeExtension.projectCategory}</span>
+                <ArrowUpRight size={11} />
+              </button>
+            )}
+          </div>
         </div>
 
         <div
@@ -213,13 +237,14 @@ export function CodingStats() {
         >
           {TOP_EXTENSION_STATS.map((item, idx) => {
             const widthPct = (item.count / TOTAL_FILES_REFERENCE) * 100;
-            const isActive = hoveredExt === item.ext;
-            const isDimmed = hoveredExt !== null && !isActive;
+            const isActive = focusedExtKey === item.ext;
+            const isDimmed = focusedExtKey !== null && !isActive;
 
             return (
               <button
                 key={`${item.ext}-${animationRunId}`}
                 type="button"
+                onClick={() => togglePin(item.ext)}
                 onMouseEnter={() => setHoveredExt(item.ext)}
                 onFocus={() => setHoveredExt(item.ext)}
                 onMouseLeave={() => setHoveredExt(null)}
@@ -253,7 +278,7 @@ export function CodingStats() {
             key={`other-${animationRunId}`}
             style={{ width: `${(OTHER_COUNT / TOTAL_FILES_REFERENCE) * 100}%` }}
             className={`h-full rounded-[2px] overflow-hidden transition-opacity duration-150 ${
-              hoveredExt !== null ? "opacity-30" : "opacity-100"
+              focusedExtKey !== null ? "opacity-30" : "opacity-100"
             }`}
             title={`Weitere Endungen: ${formatInt(OTHER_COUNT)} Dateien`}
           >
@@ -271,17 +296,19 @@ export function CodingStats() {
         </div>
       </div>
 
-      {/* Top Code Extensions Grid with Staggered Bars & Synchronized Hover */}
+      {/* Top Code Extensions Grid with Staggered Bars & Synchronized Hover / Click Pin */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
         {TOP_EXTENSION_STATS.map((item, idx) => {
-          const isHighlighted = hoveredExt === item.ext;
-          const isDimmed = hoveredExt !== null && !isHighlighted;
+          const isHighlighted = focusedExtKey === item.ext;
+          const isPinned = pinnedExt === item.ext;
+          const isDimmed = focusedExtKey !== null && !isHighlighted;
           const relativeFillRatio = item.count / MAX_EXTENSION_COUNT;
 
           return (
             <motion.button
               key={item.ext}
               type="button"
+              onClick={() => togglePin(item.ext)}
               initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
               animate={
                 isInView
@@ -292,17 +319,18 @@ export function CodingStats() {
                   : undefined
               }
               transition={{
-                duration: 0.3,
-                delay: shouldReduceMotion || hoveredExt !== null ? 0 : 0.18 + idx * 0.04,
+                duration: 0.28,
+                delay: shouldReduceMotion || focusedExtKey !== null ? 0 : 0.18 + idx * 0.04,
                 ease: [0.16, 1, 0.3, 1],
               }}
               onMouseEnter={() => setHoveredExt(item.ext)}
               onFocus={() => setHoveredExt(item.ext)}
               onMouseLeave={() => setHoveredExt(null)}
               onBlur={() => setHoveredExt(null)}
-              className={`relative overflow-hidden rounded-xl border px-3.5 pt-2.5 pb-3 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white/70 ${
+              aria-pressed={isPinned}
+              className={`relative overflow-hidden rounded-xl border min-h-[48px] px-3.5 pt-2.5 pb-3 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white/70 ${
                 isHighlighted
-                  ? "border-neutral-500/80 bg-neutral-900/80"
+                  ? "border-neutral-500/80 bg-neutral-900/85"
                   : "border-neutral-900 bg-neutral-900/30 hover:border-neutral-800"
               }`}
             >

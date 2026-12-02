@@ -92,8 +92,8 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
   };
 
   return (
-    <section id="contact" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto scroll-mt-20 border-t border-neutral-900/80">
-      <div className="text-center mb-12 sm:mb-14">
+    <section id="contact" className="py-14 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto scroll-mt-20 border-t border-neutral-900/80">
+      <div className="text-center mb-10 sm:mb-14">
         <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-4 tracking-tight text-white">
           Kontakt aufnehmen
         </h2>
@@ -102,20 +102,20 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         {/* Contact Info Sidebar */}
-        <div className="lg:col-span-5 bg-neutral-950/70 border border-neutral-900 rounded-3xl p-6 sm:p-8 backdrop-blur-sm">
+        <div className="lg:col-span-5 bg-neutral-950/70 border border-neutral-900 rounded-3xl p-5 sm:p-8 backdrop-blur-sm">
           <h3 className="font-display text-xl sm:text-2xl font-bold text-white mb-3 tracking-tight">
             Direkter Austausch
           </h3>
-          <p className="text-neutral-400 text-sm leading-relaxed mb-8">
+          <p className="text-neutral-400 text-sm leading-relaxed mb-6 sm:mb-8">
             Ich antworte in der Regel innerhalb von 24 Stunden auf alle Anfragen – ob zu einer Ausbildung, einem Praktikum, einer Junior-Stelle oder technischen Details zu meinen Projekten.
           </p>
 
           <div className="space-y-4 font-mono text-xs sm:text-sm">
             <a 
               href="mailto:info@flazzy.de"
-              className="flex items-center gap-4 p-3.5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 hover:border-neutral-700 hover:bg-neutral-900 text-neutral-300 hover:text-white transition-colors group"
+              className="flex items-center gap-4 min-h-[56px] p-3.5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 hover:border-neutral-700 hover:bg-neutral-900 text-neutral-300 hover:text-white transition-colors group"
             >
               <div className="w-10 h-10 rounded-xl bg-neutral-800/80 flex items-center justify-center text-neutral-400 group-hover:text-white transition-colors">
                 <Mail size={18} />
@@ -145,7 +145,7 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
               <button
                 type="button"
                 onClick={() => onOpenLegal("impressum")}
-                className="inline-flex items-center gap-2 text-xs font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer w-fit group"
+                className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 py-2 sm:py-0 text-xs font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer w-fit group"
               >
                 <Scale size={13} className="text-neutral-500 group-hover:text-white transition-colors" />
                 <span className="underline underline-offset-4">Zum Impressum (§ 5 DDG) →</span>
@@ -153,7 +153,7 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
             ) : (
               <a
                 href="#impressum"
-                className="inline-flex items-center gap-2 text-xs font-medium text-neutral-400 hover:text-white transition-colors w-fit group"
+                className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 py-2 sm:py-0 text-xs font-medium text-neutral-400 hover:text-white transition-colors w-fit group"
               >
                 <Scale size={13} className="text-neutral-500 group-hover:text-white transition-colors" />
                 <span className="underline underline-offset-4">Zum Impressum (§ 5 DDG) →</span>
@@ -163,7 +163,7 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
         </div>
 
         {/* Formspree Form Box */}
-        <div className="lg:col-span-7 bg-neutral-950/70 border border-neutral-900 rounded-3xl p-6 sm:p-10 backdrop-blur-sm">
+        <div className="lg:col-span-7 bg-neutral-950/70 border border-neutral-900 rounded-3xl p-5 sm:p-10 backdrop-blur-sm">
           <AnimatePresence mode="wait">
             {submitted ? (
               <motion.div
@@ -185,7 +185,7 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="px-6 py-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 text-xs font-semibold transition-colors cursor-pointer"
+                  className="min-h-[44px] px-6 py-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Weitere Nachricht senden
                 </button>
@@ -225,9 +225,9 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                         }}
                         placeholder="Max Mustermann"
                         disabled={submitting}
-                        className={`w-full pl-10 pr-4 py-3 bg-neutral-900/70 border ${
+                        className={`w-full min-h-[44px] pl-10 pr-4 py-3 bg-neutral-900/70 border ${
                           fieldErrors.name ? "border-red-500 focus:border-red-500" : "border-neutral-800 focus:border-neutral-500"
-                        } rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none transition-colors`}
+                        } rounded-xl text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors`}
                       />
                     </div>
                     {fieldErrors.name && (
@@ -256,9 +256,9 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                         }}
                         placeholder="name@example.com"
                         disabled={submitting}
-                        className={`w-full pl-10 pr-4 py-3 bg-neutral-900/70 border ${
+                        className={`w-full min-h-[44px] pl-10 pr-4 py-3 bg-neutral-900/70 border ${
                           fieldErrors.email ? "border-red-500 focus:border-red-500" : "border-neutral-800 focus:border-neutral-500"
-                        } rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none transition-colors`}
+                        } rounded-xl text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors`}
                       />
                     </div>
                     {fieldErrors.email && (
@@ -284,7 +284,7 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+49 176 12345678"
                       disabled={submitting}
-                      className="w-full pl-10 pr-4 py-3 bg-neutral-900/70 border border-neutral-800 focus:border-neutral-500 rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none transition-colors"
+                      className="w-full min-h-[44px] pl-10 pr-4 py-3 bg-neutral-900/70 border border-neutral-800 focus:border-neutral-500 rounded-xl text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors"
                     />
                   </div>
                 </div>
@@ -312,7 +312,7 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                       disabled={submitting}
                       className={`w-full pl-10 pr-4 py-3 bg-neutral-900/70 border ${
                         fieldErrors.message ? "border-red-500 focus:border-red-500" : "border-neutral-800 focus:border-neutral-500"
-                      } rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none transition-colors resize-y min-h-[120px]`}
+                      } rounded-xl text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors resize-y min-h-[120px]`}
                     />
                   </div>
                   {fieldErrors.message && (
@@ -327,7 +327,7 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-black font-semibold text-xs px-7 py-3.5 rounded-xl hover:bg-neutral-200 active:scale-[0.99] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-white text-black font-semibold text-xs px-7 py-3.5 rounded-xl hover:bg-neutral-200 active:scale-[0.99] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md cursor-pointer"
                     id="contact-submit-btn"
                   >
                     {submitting ? (
