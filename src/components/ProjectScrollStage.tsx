@@ -244,10 +244,18 @@ export function ProjectScrollStage({
                 {projects.map((item, idx) => {
                   const isActive = idx === safeIndex;
                   return (
-                    <button
+                    <motion.button
                       key={item.id}
                       type="button"
                       data-mobile-rail-idx={idx}
+                      initial={shouldReduceMotion ? false : { opacity: 0, x: -10 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{
+                        duration: 0.28,
+                        delay: shouldReduceMotion ? 0 : idx * 0.04,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
                       onClick={() => jumpToProject(idx)}
                       className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-2 ${
                         isActive
@@ -263,7 +271,7 @@ export function ProjectScrollStage({
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                       <span>{item.title}</span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -291,9 +299,17 @@ export function ProjectScrollStage({
                   {projects.map((item, idx) => {
                     const isActive = idx === safeIndex;
                     return (
-                      <button
+                      <motion.button
                         key={item.id}
                         type="button"
+                        initial={shouldReduceMotion ? false : { opacity: 0, x: -16 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{
+                          duration: 0.36,
+                          delay: shouldReduceMotion ? 0 : idx * 0.055,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
                         onClick={() => jumpToProject(idx)}
                         className={`relative w-full text-left px-4 py-3 rounded-2xl transition-colors cursor-pointer group ${
                           isActive
@@ -312,7 +328,11 @@ export function ProjectScrollStage({
                             className="absolute inset-0 rounded-2xl bg-neutral-900/85 border border-neutral-700/80"
                           />
                         )}
-                        <div className="relative z-10 flex items-start gap-3">
+                        <motion.div
+                          animate={shouldReduceMotion ? undefined : { x: isActive ? 5 : 0 }}
+                          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                          className="relative z-10 flex items-start gap-3"
+                        >
                           <span
                             className={`font-mono text-xs tabular-nums pt-0.5 transition-colors ${
                               isActive
@@ -331,8 +351,8 @@ export function ProjectScrollStage({
                               {item.status ? ` · ${item.status}` : ""}
                             </div>
                           </div>
-                        </div>
-                      </button>
+                        </motion.div>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -342,8 +362,9 @@ export function ProjectScrollStage({
 
           {/* Centered Interactive Project Presentation Card */}
           <div className={isMultiProject ? "lg:col-span-8" : "lg:col-span-12 max-w-4xl mx-auto w-full"}>
-            <div
+            <article
               ref={cardRef}
+              aria-label={activeProject.title}
               onPointerMove={handlePointerMove}
               onPointerEnter={handlePointerEnter}
               onPointerLeave={handlePointerLeave}
@@ -424,7 +445,7 @@ export function ProjectScrollStage({
                     animate={{ opacity: 1, y: 0 }}
                     exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
                     transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                    className="font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white leading-tight break-words"
+                    className="font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-[0.015em] text-white leading-tight break-words"
                   >
                     {activeProject.title}
                   </motion.h3>
@@ -682,7 +703,7 @@ export function ProjectScrollStage({
                   </div>
                 </div>
               </div>
-            </div>
+            </article>
           </div>
         </div>
       </div>

@@ -6,6 +6,7 @@ import {
   ChevronDown,
   MessageSquare,
   ArrowUp,
+  ArrowUpRight,
   Menu,
   Search,
   X
@@ -13,6 +14,7 @@ import {
 import React, { useState, useEffect } from "react";
 import { LegalSection, LegalTab } from "./components/LegalSection";
 import { ContactSection } from "./components/ContactForm";
+import { BetterStackFooterBadge } from "./components/BetterStackStatus";
 import { GitHubActivity } from "./components/GitHubActivity";
 import { CodingStats } from "./components/CodingStats";
 import { ProjectModal, type ModalProject as Project } from "./components/ProjectModal";
@@ -26,6 +28,7 @@ import {
   type AccessibilitySettings,
 } from "./components/AccessibilityMenu";
 import { CommandPalette } from "./components/CommandPalette";
+import { HeroLiveShowcase } from "./components/HeroLiveShowcase";
 import { useCanHover } from "./hooks/useIsDesktop";
 
 interface PortfolioData {
@@ -46,8 +49,8 @@ interface PortfolioData {
 // Initial placeholder data
 const DEFAULT_DATA: PortfolioData = {
   name: "Odin (Flazzy)",
-  tagline: "Softwareentwicklung mit Fokus auf Struktur und Praxis.",
-  bio: "Ich bin Odin, angehender Softwareentwickler mit praktischer Erfahrung in Web-Anwendungen, Desktop-Tools, Discord-Bots und Linux-Infrastruktur. Auf der Suche nach einer Ausbildung, einem Praktikum oder einer Junior-Position präsentiere ich hier ausgewählte Eigenentwicklungen und verifizierte Nachweise.",
+  tagline: "Software, Tools und Systeme aus eigener Hand.",
+  bio: "Ich bin Odin – Entwickler mit Fokus auf Web-Anwendungen, Desktop-Tools, Bots und Linux-Infrastruktur. Hier zeige ich ausgewählte Eigenentwicklungen, Architektur-Details und verifizierte Nachweise.",
   skillCategories: ["Alle", "Frontend", "Backend & Daten", "System & DevOps", "Tools"],
   skills: [
     {
@@ -455,9 +458,9 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
     return (
       <motion.div
         ref={setRefs}
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 20, scale: 0.975 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={{ once: true, amount: 0.08 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, x: -16, y: 14, scale: 0.985 }}
+        whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+        viewport={{ once: false, amount: 0.12 }}
         exit={
           shouldReduceMotion
             ? { opacity: 0 }
@@ -478,11 +481,12 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
               }
         }
         transition={{
-          y: { duration: 0.2, ease: [0.16, 1, 0.3, 1] },
-          scale: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+          x: { duration: 0.36, ease: [0.16, 1, 0.3, 1] },
+          y: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
+          scale: { duration: 0.26, ease: [0.16, 1, 0.3, 1] },
           borderColor: { duration: 0.18, ease: [0.16, 1, 0.3, 1] },
           boxShadow: { duration: 0.2, ease: [0.16, 1, 0.3, 1] },
-          opacity: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+          opacity: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
         }}
         style={
           shouldReduceMotion || !canHover
@@ -549,7 +553,7 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
           style={shouldReduceMotion ? undefined : { x: contentX, y: contentY }}
           className="relative z-10 flex flex-col flex-grow"
         >
-          <h3 className="text-xl sm:text-2xl font-display font-semibold tracking-tight mb-3 text-neutral-100 group-hover:text-white transition-colors duration-200">
+          <h3 className="text-xl sm:text-2xl font-display font-semibold tracking-[0.015em] mb-3 text-neutral-100 group-hover:text-white transition-colors duration-200">
             {project.title}
           </h3>
 
@@ -647,6 +651,7 @@ function PortfolioPage({
   onChangeA11y: (next: AccessibilitySettings) => void;
 }) {
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [heroScrollFaded, setHeroScrollFaded] = useState(false);
   const [activeFilter, setActiveFilter] = useState("Alle");
   const [showExtraProjects, setShowExtraProjects] = useState(false);
   const [activeCertFilter, setActiveCertFilter] = useState("Alle");
@@ -739,10 +744,6 @@ function PortfolioPage({
     } catch {
       // ignore
     }
-    setTimeout(() => {
-      const el = document.getElementById("legal");
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 100);
   };
 
   const closeLegal = () => {
@@ -762,15 +763,9 @@ function PortfolioPage({
       if (hash === "#impressum") {
         setActiveLegalTab("impressum");
         setLegalOpen(true);
-        setTimeout(() => {
-          document.getElementById("legal")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 200);
       } else if (hash === "#datenschutz") {
         setActiveLegalTab("datenschutz");
         setLegalOpen(true);
-        setTimeout(() => {
-          document.getElementById("legal")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 200);
       }
     };
 
@@ -781,14 +776,13 @@ function PortfolioPage({
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 400) {
-        setShowScrollTop(true);
-      } else {
-        setShowScrollTop(false);
-      }
+      const sy = window.scrollY;
+      setShowScrollTop(sy > 400);
+      setHeroScrollFaded(sy > 90);
     };
 
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -800,23 +794,26 @@ function PortfolioPage({
     setSelectedProject(project);
   };
 
-  const { scrollYProgress } = useScroll();
+  const { scrollY, scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 280,
     damping: 32,
     restDelta: 0.001
   });
 
-  const y1 = useTransform(scrollYProgress, [0, 1], [0, -80]);
-  const y2 = useTransform(scrollYProgress, [0, 1], [0, -140]);
+  const y1 = useTransform(scrollYProgress, [0, 1], [0, -90]);
+  const y2 = useTransform(scrollYProgress, [0, 1], [0, -170]);
+  const y3 = useTransform(scrollYProgress, [0, 1], [0, -230]);
+  const heroScrollOpacity = useTransform(scrollY, [0, 140], [1, 0]);
+  const heroScrollY = useTransform(scrollY, [0, 140], [0, 20]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
       transition: {
-        staggerChildren: 0.05,
-        delayChildren: 0.12,
+        staggerChildren: 0.055,
+        delayChildren: 0.08,
       },
     },
   };
@@ -835,39 +832,73 @@ function PortfolioPage({
 
   return (
     <div className="relative min-h-screen font-sans bg-black text-white overflow-x-clip">
-      {/* Architectural Tech-Grid & Subtle Ambient Light Accents */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-white focus:text-black focus:font-semibold focus:text-xs focus:shadow-xl"
+      >
+        Zum Hauptinhalt springen
+      </a>
+
+      {/* Architectural Tech-Grid & Parallax Ambient Light Canvas */}
       <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute inset-0 bg-tech-grid" />
         <div
-          className="absolute top-[-18%] left-1/2 -translate-x-1/2 w-[900px] h-[520px] rounded-full blur-[130px] opacity-60"
+          className="absolute top-[-18%] left-1/2 -translate-x-1/2 w-[940px] h-[540px] rounded-full blur-[130px] opacity-70"
           style={{
-            background: "radial-gradient(circle, rgba(255,255,255,0.065) 0%, rgba(255,255,255,0.015) 45%, transparent 75%)",
+            background: "radial-gradient(circle, rgba(255,255,255,0.065) 0%, rgba(52,211,153,0.03) 38%, transparent 74%)",
           }}
         />
         <motion.div 
-          style={{ y: y1 }}
-          className="absolute top-[-10%] right-[-5%] w-[420px] h-[420px] bg-neutral-900/25 rounded-full blur-[120px]"
+          style={{ y: shouldReduceMotion ? 0 : y1 }}
+          className="absolute top-[-8%] right-[-4%] w-[440px] h-[440px] bg-neutral-900/30 rounded-full blur-[120px] will-change-transform"
         />
         <motion.div 
-          style={{ y: y2 }}
-          className="absolute bottom-[-10%] left-[-5%] w-[600px] h-[600px] bg-neutral-900/15 rounded-full blur-[150px]"
+          style={{ y: shouldReduceMotion ? 0 : y2 }}
+          className="absolute bottom-[-12%] left-[-6%] w-[620px] h-[620px] bg-neutral-900/20 rounded-full blur-[150px] will-change-transform"
+        />
+        <motion.div
+          style={{ y: shouldReduceMotion ? 0 : y3 }}
+          className="absolute top-[38%] right-[12%] w-[360px] h-[360px] bg-emerald-500/[0.045] rounded-full blur-[140px] will-change-transform"
         />
       </div>
 
       {/* Progress Bar */}
       <motion.div
-        className="fixed top-0 left-0 right-0 h-[2px] bg-white z-50 origin-left"
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-white via-emerald-300 to-white z-50 origin-left"
         style={{ scaleX }}
       />
 
-      {/* Navigation */}
-      <nav className="fixed top-0 w-full z-40 bg-neutral-950/85 backdrop-blur-md border-b border-neutral-900">
+      {/* Site Header & Navigation */}
+      <header>
+      <nav
+        aria-label="Hauptnavigation"
+        className="fixed top-0 w-full z-40 bg-neutral-950/85 backdrop-blur-md border-b border-neutral-900"
+      >
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#"
-            className="font-display font-bold text-xl tracking-tighter hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display font-bold text-xl tracking-[0.03em] hover:opacity-85 transition-opacity whitespace-nowrap shrink-0"
           >
-            FLAZZY<span className="text-neutral-500">.DE</span>
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 64 64"
+              fill="none"
+              aria-hidden="true"
+              className="w-6 h-6 shrink-0"
+            >
+              <rect x="2" y="2" width="60" height="60" rx="14" fill="#09090b" />
+              <rect x="2" y="2" width="60" height="60" rx="14" stroke="#27272a" strokeWidth="2.5" />
+              <path
+                d="M21 46V18H44V24.5H28V29.5H39.5V36H28V46H21Z"
+                fill="#ffffff"
+              />
+              <rect x="40" y="40" width="6" height="6" rx="1.5" fill="#34d399" />
+            </svg>
+            <span>
+              FLAZZY<span className="text-neutral-500">.DE</span>
+            </span>
           </a>
           
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-neutral-400">
@@ -892,7 +923,7 @@ function PortfolioPage({
             <a 
               href="#contact"
               className="bg-white text-black px-4 py-2 rounded-lg text-xs font-semibold hover:bg-neutral-200 transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-              id="nav-hire-me"
+              id="nav-contact-cta"
             >
               <Mail size={14} />
               Kontakt
@@ -934,7 +965,7 @@ function PortfolioPage({
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: idx * 0.06 }}
-                    className="font-display text-2xl font-bold tracking-tight text-neutral-300 hover:text-white transition-colors py-2.5 min-h-[44px] flex items-center border-b border-neutral-900/40"
+                    className="font-display text-2xl font-bold tracking-[0.012em] text-neutral-300 hover:text-white transition-colors py-2.5 min-h-[44px] flex items-center border-b border-neutral-900/40"
                   >
                     {item.label}
                   </motion.a>
@@ -993,120 +1024,197 @@ function PortfolioPage({
           )}
         </AnimatePresence>
       </nav>
+      </header>
 
-      {/* Hero Section */}
+      <main id="main-content">
+      {/* Split-Screen Hero Section */}
       <section
         id="hero-section"
-        className="relative pt-24 pb-12 md:pt-44 md:pb-24 px-4 sm:px-6 max-w-7xl mx-auto flex flex-col items-center text-center z-10 scroll-mt-20"
+        aria-labelledby="hero-heading"
+        className="relative pt-24 pb-12 md:pt-36 md:pb-20 px-4 sm:px-6 xl:pr-16 max-w-7xl mx-auto z-10 scroll-mt-20"
       >
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="flex flex-col items-center max-w-4xl w-full"
-        >
-          <motion.p 
-            variants={itemVariants}
-            className="text-xs sm:text-sm font-medium tracking-wide text-neutral-400 mb-4 md:mb-6"
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="lg:col-span-6 flex flex-col justify-center items-start text-left"
           >
-            Ausbildung <span aria-hidden="true" className="mx-2 text-neutral-700">·</span> Praktikum <span aria-hidden="true" className="mx-2 text-neutral-700">·</span> Junior Development
-          </motion.p>
-          
-          <motion.h1
-            variants={itemVariants}
-            className="font-display text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.08] mb-5 md:mb-8 text-balance text-white"
-          >
-            {DEFAULT_DATA.tagline}
-          </motion.h1>
-
-          <motion.p 
-            variants={itemVariants}
-            className="max-w-2xl text-neutral-400 text-base sm:text-lg mb-8 md:mb-12 leading-relaxed px-1 sm:px-2"
-          >
-            {DEFAULT_DATA.bio}
-          </motion.p>
-          
-          <motion.div 
-            variants={itemVariants}
-            className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 justify-center w-full sm:w-auto"
-          >
-            <a 
-              href="#work"
-              className="w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-xl bg-white text-black text-sm font-semibold hover:bg-neutral-200 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            <motion.p 
+              variants={itemVariants}
+              className="text-xs sm:text-sm font-medium tracking-[0.04em] text-neutral-400 mb-4 md:mb-5"
             >
-              Ausgewählte Projekte
-              <ChevronDown size={15} className="transform -rotate-90" />
-            </a>
-            <div className="flex items-center gap-3 w-full sm:w-auto">
+              Odin Dreier <span aria-hidden="true" className="mx-2 text-emerald-400/75">·</span> Softwareentwicklung & Infrastruktur
+            </motion.p>
+            
+            <motion.h1
+              id="hero-heading"
+              variants={itemVariants}
+              className="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-[0.005em] leading-[1.08] mb-5 md:mb-6 text-balance text-white"
+            >
+              {DEFAULT_DATA.tagline}
+            </motion.h1>
+
+            <motion.p 
+              variants={itemVariants}
+              className="max-w-xl text-neutral-400 text-base sm:text-[17px] mb-7 md:mb-9 leading-relaxed"
+            >
+              {DEFAULT_DATA.bio}
+            </motion.p>
+            
+            <motion.div 
+              variants={itemVariants}
+              className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full sm:w-auto"
+            >
               <a 
-                href="#contact"
-                className="flex-1 sm:flex-initial min-h-[44px] px-6 py-3 rounded-xl border border-neutral-800 bg-neutral-950/60 text-neutral-200 text-sm font-medium hover:border-neutral-600 hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                href="#work"
+                className="w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-xl bg-white text-black text-sm font-semibold hover:bg-neutral-200 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <Mail size={15} />
-                Kontakt aufnehmen
+                Ausgewählte Projekte
+                <ChevronDown size={15} className="transform -rotate-90" />
               </a>
-              <a 
-                href={DEFAULT_DATA.socials.github} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="min-w-[44px] min-h-[44px] p-3 rounded-xl border border-neutral-900 text-neutral-400 hover:text-white hover:border-neutral-700 transition-colors inline-flex items-center justify-center shrink-0" 
-                aria-label="GitHub Profil"
-                id="hero-github"
-              >
-                <Github size={18} />
-              </a>
-              <button
-                type="button"
-                onClick={() => setIsCommandPaletteOpen(true)}
-                className="min-w-[44px] min-h-[44px] px-3.5 py-3 rounded-xl border border-neutral-900 bg-neutral-950/60 text-neutral-400 hover:text-white hover:border-neutral-700 transition-colors inline-flex items-center justify-center gap-2 text-xs font-mono shrink-0 cursor-pointer"
-                aria-label="Schnellsuche öffnen (Strg+K)"
-                id="hero-command-palette-btn"
-              >
-                <Search size={15} />
-                <span className="hidden sm:inline">Strg+K</span>
-              </button>
-            </div>
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                <a 
+                  href="#contact"
+                  className="flex-1 sm:flex-initial min-h-[44px] px-5 py-3 rounded-xl border border-neutral-800 bg-neutral-950/70 text-neutral-200 text-sm font-medium hover:border-neutral-600 hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <Mail size={15} />
+                  Kontakt
+                </a>
+                <a 
+                  href={DEFAULT_DATA.socials.github} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="min-w-[44px] min-h-[44px] p-3 rounded-xl border border-neutral-900 text-neutral-400 hover:text-white hover:border-neutral-700 transition-colors inline-flex items-center justify-center shrink-0" 
+                  aria-label="GitHub Profil"
+                  id="hero-github"
+                >
+                  <Github size={18} />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setIsCommandPaletteOpen(true)}
+                  className="min-w-[44px] min-h-[44px] px-3.5 py-3 rounded-xl border border-neutral-900 bg-neutral-950/70 text-neutral-400 hover:text-white hover:border-neutral-700 transition-colors inline-flex items-center justify-center gap-2 text-xs font-mono shrink-0 cursor-pointer"
+                  aria-label="Schnellsuche öffnen (Strg+K)"
+                  id="hero-command-palette-btn"
+                >
+                  <Search size={15} />
+                  <span className="hidden sm:inline">Strg+K</span>
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
+
+          <div className="lg:col-span-6 min-w-0">
+            <HeroLiveShowcase
+              projects={DEFAULT_DATA.projects}
+              onOpenProject={openProjectModal}
+            />
+          </div>
+        </div>
+
+        {/* Subtle Vertical Right-Edge Scroll Indicator */}
+        <motion.div
+          style={{
+            opacity: heroScrollOpacity,
+            y: shouldReduceMotion ? 0 : heroScrollY,
+          }}
+          className={`absolute right-4 bottom-10 hidden xl:block z-10 will-change-transform ${
+            heroScrollFaded ? "pointer-events-none" : ""
+          }`}
+        >
+          <motion.a
+            href="#work"
+            onClick={(e) => {
+              e.preventDefault();
+              jumpToSection("work");
+            }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            tabIndex={heroScrollFaded ? -1 : 0}
+            aria-hidden={heroScrollFaded}
+            aria-label="Nach unten zu den Projekten scrollen"
+            className="group flex flex-col items-center gap-2.5 py-2 px-1 text-neutral-500 hover:text-neutral-200 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 rounded-lg cursor-pointer"
+          >
+            <span className="[writing-mode:vertical-rl] font-mono text-[10px] uppercase tracking-[0.24em] select-none">
+              Entdecken
+            </span>
+            <span
+              aria-hidden="true"
+              className="relative w-px h-14 bg-gradient-to-b from-neutral-700/80 via-neutral-800 to-transparent overflow-hidden"
+            >
+              {!shouldReduceMotion && (
+                <motion.span
+                  animate={{ y: [-20, 58] }}
+                  transition={{ duration: 2.1, repeat: Infinity, ease: "easeInOut" }}
+                  className="block w-full h-5 bg-gradient-to-b from-transparent via-emerald-300/90 to-transparent will-change-transform"
+                />
+              )}
+            </span>
+            <motion.span
+              aria-hidden="true"
+              animate={shouldReduceMotion ? undefined : { y: [0, 3, 0] }}
+              transition={{ duration: 2.1, repeat: Infinity, ease: "easeInOut" }}
+              className="will-change-transform"
+            >
+              <ChevronDown size={13} />
+            </motion.span>
+          </motion.a>
         </motion.div>
       </section>
 
-      {/* Work Section (Directly after Hero for Companies) */}
-      <section id="work" className="relative py-12 md:py-22 px-4 sm:px-6 max-w-7xl mx-auto overflow-visible border-t border-neutral-900/80 scroll-mt-20">
-        <div
+      {/* Work Section */}
+      <section
+        id="work"
+        aria-labelledby="work-heading"
+        className="relative py-12 md:py-22 px-4 sm:px-6 max-w-7xl mx-auto border-t border-neutral-900/80 overflow-visible scroll-mt-20"
+      >
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
+          initial={{ scaleX: 0, opacity: 0 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/35 to-transparent origin-center"
         />
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-12 gap-4 md:gap-8">
-          <motion.div 
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="text-left"
-          >
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-tight text-white">
-              {activeFilter === "Alle" ? "Ausgewählte Projekte" : "Projekte"}
-            </h2>
-            <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">
-              Praxisnahe Eigenentwicklungen aus Web, Automatisierung und Linux-Infrastruktur.
-            </p>
-          </motion.div>
-          <motion.div 
-            initial={{ scaleX: 0 }}
+        <div className="mb-8 md:mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8 pb-5 sm:pb-6">
+            <motion.div 
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="text-left"
+            >
+              <h2
+                id="work-heading"
+                className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-[0.012em] text-white"
+              >
+                {activeFilter === "Alle" ? "Ausgewählte Projekte" : "Projekte"}
+              </h2>
+              <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">
+                Praxisnahe Eigenentwicklungen aus Web, Automatisierung und Linux-Infrastruktur.
+              </p>
+            </motion.div>
+            <motion.span 
+              initial={{ opacity: 0, y: 8 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, delay: 0.15 }}
+              className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block tabular-nums whitespace-nowrap"
+            >
+              {stageProjects.length + (showExtraProjects ? extraProjects.length : 0)} von {filteredProjects.length} angezeigt
+            </motion.span>
+          </div>
+          <motion.div
+            aria-hidden="true"
+            initial={shouldReduceMotion ? false : { scaleX: 0 }}
             whileInView={{ scaleX: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-3 origin-left" 
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
+            className="h-px w-full bg-gradient-to-r from-neutral-800 via-neutral-800/75 to-transparent origin-left"
           />
-          <motion.span 
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, delay: 0.15 }}
-            className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block mb-2 tabular-nums whitespace-nowrap"
-          >
-            {stageProjects.length + (showExtraProjects ? extraProjects.length : 0)} von {filteredProjects.length} angezeigt
-          </motion.span>
         </div>
 
         {/* Filter Bar */}
@@ -1120,6 +1228,7 @@ function PortfolioPage({
                   <motion.button
                     key={cat}
                     type="button"
+                    aria-pressed={isActive}
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                     onClick={(e) => {
                       setActiveFilter(cat);
@@ -1210,39 +1319,59 @@ function PortfolioPage({
       </section>
 
       {/* Certificates Section */}
-      <section id="certificates" className="py-12 md:py-24 px-4 sm:px-6 border-t border-neutral-900 bg-neutral-950/20 relative overflow-x-clip scroll-mt-20">
+      <section
+        id="certificates"
+        aria-labelledby="certificates-heading"
+        className="py-12 md:py-24 px-4 sm:px-6 border-t border-neutral-900 bg-neutral-950/20 relative overflow-x-clip scroll-mt-20"
+      >
+        <motion.div
+          aria-hidden="true"
+          initial={{ scaleX: 0, opacity: 0 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent origin-center"
+        />
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           <div className="absolute top-[20%] left-[50%] -translate-x-1/2 w-[500px] h-[500px] bg-white/[0.02] rounded-full blur-[120px]" />
         </div>
 
         <div className="max-w-7xl mx-auto relative z-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-12 gap-4 md:gap-8">
-            <motion.div 
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="text-left"
-            >
-              <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-tight text-white">Zertifikate</h2>
-              <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">Offizielle Auszeichnungen und verifizierte Qualifikationen von Cisco und IBM.</p>
-            </motion.div>
-            <motion.div 
-              initial={{ scaleX: 0 }}
+          <div className="mb-8 md:mb-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8 pb-5 sm:pb-6">
+              <motion.div 
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className="text-left"
+              >
+                <h2
+                  id="certificates-heading"
+                  className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-[0.012em] text-white"
+                >
+                  Zertifikate
+                </h2>
+                <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">Offizielle Auszeichnungen und verifizierte Qualifikationen von Cisco und IBM.</p>
+              </motion.div>
+              <motion.span 
+                initial={{ opacity: 0, y: 8 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45, delay: 0.15 }}
+                className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block tabular-nums whitespace-nowrap"
+              >
+                Nachweise ({filteredCertificates.length})
+              </motion.span>
+            </div>
+            <motion.div
+              aria-hidden="true"
+              initial={shouldReduceMotion ? false : { scaleX: 0 }}
               whileInView={{ scaleX: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-              className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-3 origin-left" 
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
+              className="h-px w-full bg-gradient-to-r from-neutral-800 via-neutral-800/75 to-transparent origin-left"
             />
-            <motion.span 
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: 0.15 }}
-              className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block mb-2 tabular-nums whitespace-nowrap"
-            >
-              Nachweise ({filteredCertificates.length})
-            </motion.span>
           </div>
 
           {/* Certificate Filter Bar */}
@@ -1255,6 +1384,7 @@ function PortfolioPage({
                     <motion.button
                       key={company}
                       type="button"
+                      aria-pressed={isActive}
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                       onClick={() => setActiveCertFilter(company)}
                       className={`relative px-4 min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 rounded-lg text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
@@ -1288,43 +1418,57 @@ function PortfolioPage({
       </section>
 
       {/* Skills Section */}
-      <section id="skills" className="relative py-14 md:py-20 px-4 sm:px-6 bg-neutral-900/30 border-t border-neutral-900/80 scroll-mt-20">
-        <div
+      <section
+        id="skills"
+        aria-labelledby="skills-heading"
+        className="relative py-14 md:py-20 px-4 sm:px-6 bg-neutral-900/30 border-t border-neutral-900/80 scroll-mt-20"
+      >
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
+          initial={{ scaleX: 0, opacity: 0 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent origin-center"
         />
         <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-12 gap-4 md:gap-8">
-            <motion.div 
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="text-left"
-            >
-              <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-tight text-white">
-                Tech Stack
-              </h2>
-              <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">
-                Sprachen, Frameworks und Systeme aus meiner praktischen Entwicklung.
-              </p>
-            </motion.div>
-            <motion.div 
-              initial={{ scaleX: 0 }}
+          <div className="mb-8 md:mb-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8 pb-5 sm:pb-6">
+              <motion.div 
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className="text-left"
+              >
+                <h2
+                  id="skills-heading"
+                  className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-3 tracking-[0.012em] text-white"
+                >
+                  Tech Stack
+                </h2>
+                <p className="text-neutral-400 max-w-xl text-sm sm:text-base leading-relaxed">
+                  Sprachen, Frameworks und Systeme aus meiner praktischen Entwicklung.
+                </p>
+              </motion.div>
+              <motion.span 
+                initial={{ opacity: 0, y: 8 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45, delay: 0.15 }}
+                className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block tabular-nums whitespace-nowrap"
+              >
+                {visibleSkills.length} von {DEFAULT_DATA.skills.length} Technologien
+              </motion.span>
+            </div>
+            <motion.div
+              aria-hidden="true"
+              initial={shouldReduceMotion ? false : { scaleX: 0 }}
               whileInView={{ scaleX: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-              className="h-[1px] flex-grow bg-neutral-900 hidden md:block mx-12 mb-3 origin-left" 
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
+              className="h-px w-full bg-gradient-to-r from-neutral-800 via-neutral-800/75 to-transparent origin-left"
             />
-            <motion.span 
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: 0.15 }}
-              className="font-mono text-xs sm:text-sm text-neutral-500 hidden md:block mb-2 tabular-nums whitespace-nowrap"
-            >
-              {visibleSkills.length} von {DEFAULT_DATA.skills.length} Technologien
-            </motion.span>
           </div>
 
           {/* Tech Stack Category Filter Bar */}
@@ -1338,6 +1482,7 @@ function PortfolioPage({
                     <motion.button
                       key={cat}
                       type="button"
+                      aria-pressed={isActive}
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                       onClick={(e) => {
                         setActiveSkillFilter(cat);
@@ -1399,42 +1544,202 @@ function PortfolioPage({
 
       {/* Contact Form Section (Formspree) */}
       <ContactSection onOpenLegal={openLegal} />
-
-      {/* Legal Section (Impressum & Datenschutz) */}
-      <LegalSection
-        isOpen={legalOpen}
-        activeTab={activeLegalTab}
-        onClose={closeLegal}
-        onTabChange={setActiveLegalTab}
-      />
+      </main>
 
       {/* Footer */}
-      <footer className="pt-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-12 px-4 sm:px-6 border-t border-neutral-900 mt-10 sm:mt-12">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-5 md:gap-6">
-          <p className="text-neutral-500 text-sm">
-            © {new Date().getFullYear()} Flazzy.de · Odin Dreier
-          </p>
-          <div className="flex flex-wrap justify-center gap-x-4 sm:gap-x-8 gap-y-1 text-neutral-500 text-sm font-medium">
-            <a href="#work" className="min-h-[44px] sm:min-h-0 px-1.5 inline-flex items-center hover:text-white transition-colors">Projekte</a>
-            <a href="#certificates" className="min-h-[44px] sm:min-h-0 px-1.5 inline-flex items-center hover:text-white transition-colors">Zertifikate</a>
-            <a href="#skills" className="min-h-[44px] sm:min-h-0 px-1.5 inline-flex items-center hover:text-white transition-colors">Skills</a>
-            <a href="#contact" className="min-h-[44px] sm:min-h-0 px-1.5 inline-flex items-center hover:text-white transition-colors">Kontakt</a>
-            <a href={DEFAULT_DATA.socials.github} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-0 px-1.5 inline-flex items-center hover:text-white transition-colors">GitHub</a>
+      <footer className="relative z-10 mt-10 sm:mt-16 w-full border-t border-neutral-900 bg-neutral-950/75">
+        <h2 className="sr-only">Fußbereich und weiterführende Links</h2>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/35 to-transparent"
+        />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-14 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-24 text-left">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-10 sm:pb-12">
+            {/* Brand & Summary */}
+            <div className="lg:col-span-5 flex flex-col justify-between gap-5">
+              <div className="space-y-3.5">
+                <a
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToTop();
+                  }}
+                  className="inline-flex items-center gap-2.5 font-display font-bold text-xl tracking-[0.03em] text-white hover:opacity-85 transition-opacity whitespace-nowrap w-fit"
+                >
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 64 64"
+                    fill="none"
+                    aria-hidden="true"
+                    className="w-6 h-6 shrink-0"
+                  >
+                    <rect x="2" y="2" width="60" height="60" rx="14" fill="#09090b" />
+                    <rect x="2" y="2" width="60" height="60" rx="14" stroke="#27272a" strokeWidth="2.5" />
+                    <path
+                      d="M21 46V18H44V24.5H28V29.5H39.5V36H28V46H21Z"
+                      fill="#ffffff"
+                    />
+                    <rect x="40" y="40" width="6" height="6" rx="1.5" fill="#34d399" />
+                  </svg>
+                  <span>
+                    FLAZZY<span className="text-neutral-500">.DE</span>
+                  </span>
+                </a>
+
+                <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed max-w-sm">
+                  Software, Tools und Systeme aus eigener Hand – von modernen Web-Plattformen bis zur Linux-Infrastruktur.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-neutral-500">
+                <span>Delbrück, Deutschland</span>
+                <span aria-hidden="true" className="text-neutral-700">·</span>
+                <a
+                  href={`mailto:${DEFAULT_DATA.socials.email}`}
+                  className="font-mono text-neutral-300 hover:text-emerald-400 transition-colors"
+                >
+                  {DEFAULT_DATA.socials.email}
+                </a>
+              </div>
+            </div>
+
+            {/* Structured Links Columns */}
+            <nav
+              aria-label="Footer-Navigation"
+              className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8"
+            >
+              <div>
+                <h3 className="text-xs font-medium text-neutral-500 mb-3.5">Bereiche</h3>
+                <ul className="space-y-2.5 text-sm text-neutral-400">
+                  <li>
+                    <a href="#work" className="hover:text-white transition-colors inline-flex items-center py-0.5">
+                      Projekte
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#certificates" className="hover:text-white transition-colors inline-flex items-center py-0.5">
+                      Zertifikate
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#skills" className="hover:text-white transition-colors inline-flex items-center py-0.5">
+                      Tech Stack
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#contact" className="hover:text-white transition-colors inline-flex items-center py-0.5">
+                      Kontakt
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-medium text-neutral-500 mb-3.5">Plattformen</h3>
+                <ul className="space-y-2.5 text-sm text-neutral-400">
+                  <li>
+                    <a
+                      href="https://mcp.flazzy.de"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-white transition-colors inline-flex items-center gap-1 py-0.5"
+                    >
+                      <span>Flazzy MCP</span>
+                      <ArrowUpRight size={13} className="text-neutral-600" />
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://toolbox.flazzy.de"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-white transition-colors inline-flex items-center gap-1 py-0.5"
+                    >
+                      <span>Flazzy Toolbox</span>
+                      <ArrowUpRight size={13} className="text-neutral-600" />
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href={DEFAULT_DATA.socials.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-white transition-colors inline-flex items-center gap-1 py-0.5"
+                    >
+                      <span>GitHub</span>
+                      <ArrowUpRight size={13} className="text-neutral-600" />
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://status.flazzy.de"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-white transition-colors inline-flex items-center gap-1 py-0.5"
+                    >
+                      <span>Systemstatus</span>
+                      <ArrowUpRight size={13} className="text-neutral-600" />
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1">
+                <h3 className="text-xs font-medium text-neutral-500 mb-3.5">Rechtliches &amp; Tools</h3>
+                <ul className="space-y-2.5 text-sm text-neutral-400">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => openLegal("impressum")}
+                      className="hover:text-white transition-colors inline-flex items-center py-0.5 cursor-pointer"
+                      id="footer-impressum-btn"
+                    >
+                      Impressum
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => openLegal("datenschutz")}
+                      className="hover:text-white transition-colors inline-flex items-center py-0.5 cursor-pointer"
+                      id="footer-datenschutz-btn"
+                    >
+                      Datenschutz
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setIsCommandPaletteOpen(true)}
+                      className="hover:text-emerald-400 transition-colors inline-flex items-center gap-1.5 py-0.5 cursor-pointer"
+                    >
+                      <Search size={13} />
+                      <span>Schnellsuche</span>
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </nav>
+          </div>
+
+          {/* Bottom Legal Row */}
+          <div className="pt-6 border-t border-neutral-900 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-neutral-500">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+              <p className="tabular-nums">
+                © {new Date().getFullYear()} Flazzy.de · Odin Dreier
+              </p>
+              <BetterStackFooterBadge />
+            </div>
+
             <button
               type="button"
-              onClick={() => openLegal("impressum")}
-              className="min-h-[44px] sm:min-h-0 px-1.5 inline-flex items-center hover:text-white transition-colors cursor-pointer"
-              id="footer-impressum-btn"
+              onClick={scrollToTop}
+              className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
             >
-              Impressum
-            </button>
-            <button
-              type="button"
-              onClick={() => openLegal("datenschutz")}
-              className="min-h-[44px] sm:min-h-0 px-1.5 inline-flex items-center hover:text-white transition-colors cursor-pointer"
-              id="footer-datenschutz-btn"
-            >
-              Datenschutz
+              <span>Nach oben</span>
+              <ArrowUp size={13} />
             </button>
           </div>
         </div>
@@ -1445,6 +1750,14 @@ function PortfolioPage({
         project={selectedProject}
         projects={filteredProjects}
         onClose={() => setSelectedProject(null)}
+      />
+
+      {/* Centered Legal Modal (Impressum & Datenschutz) */}
+      <LegalSection
+        isOpen={legalOpen}
+        activeTab={activeLegalTab}
+        onClose={closeLegal}
+        onTabChange={setActiveLegalTab}
       />
 
       {/* Global Quick Search & Section Navigation (Ctrl/Cmd+K) */}

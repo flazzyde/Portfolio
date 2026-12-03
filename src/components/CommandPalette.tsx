@@ -48,10 +48,10 @@ export function CommandPalette({
       {
         id: "sec-work",
         group: "Bereiche",
-        label: "Ausgewählte Projekte",
-        subtitle: "Showcase der Eigenentwicklungen",
+        label: "Projekt-Verzeichnis",
+        subtitle: "Alle Eigenentwicklungen mit Live-Vorschau",
         keywords: "projekte arbeit showcase work",
-        icon: <Terminal size={15} className="text-neutral-400" />,
+        icon: <Terminal size={14} className="text-neutral-300" />,
         onSelect: () => onJumpToSection("work"),
       },
       {
@@ -60,25 +60,25 @@ export function CommandPalette({
         label: "Zertifikate",
         subtitle: "Cisco Networking, Cybersecurity & IBM AI Literacy",
         keywords: "zertifikate cisco ibm credly",
-        icon: <Award size={15} className="text-neutral-400" />,
+        icon: <Award size={14} className="text-neutral-300" />,
         onSelect: () => onJumpToSection("certificates"),
       },
       {
         id: "sec-skills",
         group: "Bereiche",
-        label: "Tech Stack",
-        subtitle: "React, TypeScript, Node.js, Python, Debian & Docker",
+        label: "Tech Stack & Codebasis",
+        subtitle: "Sprachen, Infrastruktur & Statistik",
         keywords: "skills tech stack technologien",
-        icon: <Code2 size={15} className="text-neutral-400" />,
+        icon: <Code2 size={14} className="text-neutral-300" />,
         onSelect: () => onJumpToSection("skills"),
       },
       {
         id: "sec-github",
         group: "Bereiche",
         label: "GitHub-Aktivität",
-        subtitle: "Contribution-Heatmap & zuletzt aktive Repositories",
+        subtitle: "Contribution-Matrix & zuletzt aktive Repositories",
         keywords: "github commits heatmap repositories",
-        icon: <Github size={15} className="text-neutral-400" />,
+        icon: <Github size={14} className="text-neutral-300" />,
         onSelect: () => onJumpToSection("github-activity"),
       },
       {
@@ -87,7 +87,7 @@ export function CommandPalette({
         label: "Codebasis-Statistik",
         subtitle: "Dateien, Zeilen, Zeichen und Programmiersprachen",
         keywords: "statistik codebasis zahlen",
-        icon: <FolderCode size={15} className="text-neutral-400" />,
+        icon: <FolderCode size={14} className="text-neutral-300" />,
         onSelect: () => onJumpToSection("coding-drive-stats"),
       },
       {
@@ -96,7 +96,7 @@ export function CommandPalette({
         label: "Kontakt aufnehmen",
         subtitle: "Formular oder direkt info@flazzy.de",
         keywords: "kontakt mail nachricht",
-        icon: <Mail size={15} className="text-neutral-400" />,
+        icon: <Mail size={14} className="text-neutral-300" />,
         onSelect: () => onJumpToSection("contact"),
       },
     ];
@@ -107,7 +107,7 @@ export function CommandPalette({
       label: proj.title,
       subtitle: `${proj.category} · ${proj.tech.slice(0, 3).join(" · ")}`,
       keywords: `${proj.title} ${proj.category} ${proj.tech.join(" ")} ${proj.description}`,
-      icon: <Terminal size={15} className="text-neutral-500" />,
+      icon: <Terminal size={14} className="text-neutral-400" />,
       onSelect: () => onOpenProject(proj),
     }));
 
@@ -165,25 +165,25 @@ export function CommandPalette({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
+          transition={{ duration: 0.14 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-start justify-center pt-[min(14vh,120px)] px-4"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-[min(14vh,120px)] px-4"
           role="dialog"
           aria-modal="true"
           aria-label="Schnellzugriff"
         >
           <motion.div
-            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: -8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: -6 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: -6, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4, scale: 0.985 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handleKeyDown}
-            className="w-full max-w-xl rounded-2xl border border-neutral-800 bg-neutral-950/95 shadow-[0_30px_90px_rgba(0,0,0,0.9)] overflow-hidden text-left"
+            className="w-full max-w-xl rounded-2xl border border-neutral-800 bg-neutral-950/95 shadow-[0_28px_90px_rgba(0,0,0,0.9)] overflow-hidden text-left"
           >
             {/* Search Header */}
             <div className="flex items-center gap-3 px-4 py-3 border-b border-neutral-900">
-              <Search size={17} className="text-neutral-500 shrink-0" />
+              <Search size={16} className="text-emerald-400 shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -197,7 +197,7 @@ export function CommandPalette({
                 type="button"
                 onClick={onClose}
                 aria-label="Schnellzugriff schließen"
-                className="w-9 h-9 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -206,7 +206,7 @@ export function CommandPalette({
             {/* Results */}
             <div className="max-h-[58vh] overflow-y-auto p-2 space-y-1">
               {filtered.length === 0 ? (
-                <div className="py-8 text-center text-xs text-neutral-500">
+                <div className="py-8 text-center text-xs font-mono text-neutral-500">
                   Keine passenden Einträge für „{query}“
                 </div>
               ) : (
@@ -223,19 +223,19 @@ export function CommandPalette({
                       }}
                       className={`w-full min-h-[48px] px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                         selected
-                          ? "bg-neutral-900 text-white"
-                          : "text-neutral-300 hover:bg-neutral-900/60"
+                          ? "bg-neutral-900/85 text-white"
+                          : "text-neutral-300 hover:bg-neutral-900/50"
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-8 h-8 rounded-lg bg-neutral-950 border border-neutral-800 flex items-center justify-center shrink-0">
+                        <span className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
                           {item.icon}
                         </span>
                         <div className="min-w-0">
                           <div className="text-xs sm:text-sm font-medium truncate">
                             {item.label}
                           </div>
-                          <div className="text-[11px] text-neutral-500 truncate">
+                          <div className="text-[11px] font-mono text-neutral-500 truncate">
                             {item.group} · {item.subtitle}
                           </div>
                         </div>
@@ -243,7 +243,7 @@ export function CommandPalette({
                       <ArrowRight
                         size={14}
                         className={`shrink-0 transition-opacity ${
-                          selected ? "opacity-100 text-white" : "opacity-0"
+                          selected ? "opacity-100 text-emerald-400" : "opacity-0"
                         }`}
                       />
                     </button>
@@ -253,7 +253,7 @@ export function CommandPalette({
             </div>
 
             {/* Footer Hints */}
-            <div className="px-4 py-2.5 border-t border-neutral-900 flex items-center justify-between text-[11px] font-mono text-neutral-500">
+            <div className="px-4 py-2.5 border-t border-neutral-900 bg-neutral-950 flex items-center justify-between text-[11px] font-mono text-neutral-500">
               <span>↑↓ Navigieren · Enter Ausführen</span>
               <span>Esc Schließen</span>
             </div>

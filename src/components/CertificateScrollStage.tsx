@@ -365,8 +365,9 @@ export function CertificateScrollStage({
 
           {/* Centered Certificate Presentation Card */}
           <div className={isMultiCert ? "lg:col-span-8" : "lg:col-span-12 max-w-4xl mx-auto w-full"}>
-            <div
+            <article
               ref={cardRef}
+              aria-label={activeCert.title}
               onPointerMove={handlePointerMove}
               onPointerEnter={handlePointerEnter}
               onPointerLeave={handlePointerLeave}
@@ -446,7 +447,7 @@ export function CertificateScrollStage({
                           animate={{ opacity: 1, y: 0 }}
                           exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
                           transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                          className="font-display text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white leading-snug mb-4 break-words"
+                          className="font-display text-xl sm:text-2xl md:text-3xl font-bold tracking-[0.015em] text-white leading-snug mb-4 break-words"
                         >
                           {activeCert.title}
                         </motion.h3>
@@ -603,7 +604,7 @@ export function CertificateScrollStage({
                   </div>
                 </div>
               </div>
-            </div>
+            </article>
           </div>
         </div>
       </div>

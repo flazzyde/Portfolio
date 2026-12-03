@@ -3,10 +3,136 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Flazzy Portfolio</title>
-    <meta name="description" content="Entwickler-Portfolio von Odin Dreier (Flazzy.de): Ausgewählte Projekte, verifizierte Zertifikate und Tech-Stack für Ausbildung, Praktikum und Junior Development." />
-    <meta property="og:title" content="Flazzy Portfolio" />
-    <meta property="og:description" content="Entwickler-Portfolio von Odin Dreier (Flazzy.de): Ausgewählte Projekte, verifizierte Zertifikate und Tech-Stack." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://flazzy.de/" />
+    <meta name="theme-color" content="#000000" />
+    <title>Odin Dreier (Flazzy.de) – Software &amp; Linux-Systeme</title>
+    <meta
+      name="description"
+      content="Softwareentwickler Odin Dreier (Flazzy.de): Eigenentwicklungen mit React, TypeScript, Python &amp; Linux-Infrastruktur. Projekte, Zertifikate &amp; Status entdecken."
+    />
+    <meta name="author" content="Odin Dreier" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:site_name" content="Flazzy.de" />
+    <meta property="og:url" content="https://flazzy.de/" />
+    <meta property="og:title" content="Odin Dreier (Flazzy.de) – Software &amp; Linux-Systeme" />
+    <meta
+      property="og:description"
+      content="Softwareentwickler Odin Dreier (Flazzy.de): Eigenentwicklungen mit React, TypeScript, Python &amp; Linux-Infrastruktur. Projekte, Zertifikate &amp; Status entdecken."
+    />
+    <meta property="og:image" content="https://flazzy.de/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Flazzy.de – Entwickler-Portfolio von Odin Dreier" />
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Odin Dreier (Flazzy.de) – Software &amp; Linux-Systeme" />
+    <meta
+      name="twitter:description"
+      content="Softwareentwickler Odin Dreier (Flazzy.de): Eigenentwicklungen mit React, TypeScript, Python &amp; Linux-Infrastruktur. Projekte, Zertifikate &amp; Status entdecken."
+    />
+    <meta name="twitter:image" content="https://flazzy.de/og-image.png" />
+
+    <!-- Schema.org Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://flazzy.de/#website",
+            "url": "https://flazzy.de/",
+            "name": "Flazzy.de",
+            "description": "Entwickler-Website von Odin Dreier (Flazzy.de): Softwareentwicklung, Web-Anwendungen, Desktop-Tools und Linux-Infrastruktur.",
+            "inLanguage": "de-DE",
+            "publisher": { "@id": "https://flazzy.de/#person" }
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://flazzy.de/#profile",
+            "url": "https://flazzy.de/",
+            "name": "Odin Dreier (Flazzy.de) – Software & Linux-Systeme",
+            "inLanguage": "de-DE",
+            "isPartOf": { "@id": "https://flazzy.de/#website" },
+            "mainEntity": { "@id": "https://flazzy.de/#person" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://flazzy.de/#person",
+            "name": "Odin Dreier",
+            "alternateName": "Flazzy",
+            "url": "https://flazzy.de/",
+            "email": "mailto:info@flazzy.de",
+            "jobTitle": "Softwareentwickler & Systemadministrator",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Delbrück",
+              "addressRegion": "Nordrhein-Westfalen",
+              "addressCountry": "DE"
+            },
+            "sameAs": [
+              "https://github.com/flazzyde",
+              "https://status.flazzy.de",
+              "https://mcp.flazzy.de",
+              "https://toolbox.flazzy.de"
+            ],
+            "knowsAbout": [
+              "React",
+              "TypeScript",
+              "Tailwind CSS",
+              "Node.js",
+              "Python",
+              "Supabase",
+              "PostgreSQL",
+              "Linux",
+              "Debian",
+              "Docker",
+              "Cybersicherheit"
+            ],
+            "hasCredential": [
+              {
+                "@type": "EducationalOccupationalCredential",
+                "name": "Cisco Verified Networking & Security Credentials",
+                "recognizedBy": {
+                  "@type": "Organization",
+                  "name": "Cisco"
+                }
+              },
+              {
+                "@type": "EducationalOccupationalCredential",
+                "name": "IBM Verified Technical Credentials",
+                "recognizedBy": {
+                  "@type": "Organization",
+                  "name": "IBM"
+                }
+              }
+            ]
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Flazzy MCP",
+            "url": "https://mcp.flazzy.de",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Web",
+            "author": { "@id": "https://flazzy.de/#person" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Flazzy Toolbox",
+            "url": "https://toolbox.flazzy.de",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web",
+            "author": { "@id": "https://flazzy.de/#person" }
+          }
+        ]
+      }
+    </script>
     <script>
       (function() {
         try {

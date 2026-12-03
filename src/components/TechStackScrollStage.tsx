@@ -471,7 +471,7 @@ export function TechStackScrollStage({
                     exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
                     transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-[0.015em] text-white">
                       {activeDomain.category}
                     </h3>
                     <p className="text-xs sm:text-sm text-neutral-400 mt-1.5">

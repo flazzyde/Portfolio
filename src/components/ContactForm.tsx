@@ -1,6 +1,24 @@
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { Send, CheckCircle2, AlertCircle, Loader2, Mail, User, MessageSquare, Phone, Scale } from "lucide-react";
+import React, { useRef, useState } from "react";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "motion/react";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  Loader2,
+  Send,
+} from "lucide-react";
+import { useCanHover } from "../hooks/useIsDesktop";
+import { BetterStackContactWidget } from "./BetterStackStatus";
 
 interface FormErrors {
   name?: string;
@@ -8,20 +26,70 @@ interface FormErrors {
   message?: string;
 }
 
+interface TopicOption {
+  id: string;
+  label: string;
+  placeholder: string;
+}
+
+const CONTACT_TOPICS: TopicOption[] = [
+  {
+    id: "general",
+    label: "Allgemein",
+    placeholder: "Hallo Odin, ich habe eine allgemeine Frage...",
+  },
+  {
+    id: "project",
+    label: "Projekt & Technik",
+    placeholder: "Hallo Odin, es geht um ein Web-Projekt oder eine technische Umsetzung...",
+  },
+  {
+    id: "tools",
+    label: "Tool-Feedback",
+    placeholder: "Hallo Odin, ich nutze Flazzy MCP / Toolbox und wollte Feedback geben...",
+  },
+  {
+    id: "infra",
+    label: "Infrastruktur",
+    placeholder: "Hallo Odin, ich habe eine Frage zu Linux, Hosting oder Systembetrieb...",
+  },
+];
+
 interface ContactSectionProps {
   onOpenLegal?: (tab: "impressum" | "datenschutz") => void;
 }
 
 export function ContactSection({ onOpenLegal }: ContactSectionProps) {
+  const [selectedTopicId, setSelectedTopicId] = useState<string>("general");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
-  
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
+
+  const shouldReduceMotion = useReducedMotion();
+  const canHover = useCanHover();
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  const spotlightX = useMotionValue(0);
+  const spotlightY = useMotionValue(0);
+  const spotlightOpacity = useMotionValue(0);
+  const smoothGlowOpacity = useSpring(spotlightOpacity, { stiffness: 240, damping: 28 });
+  const spotlightBg = useMotionTemplate`radial-gradient(420px circle at ${spotlightX}px ${spotlightY}px, rgba(52, 211, 153, 0.075), rgba(255, 255, 255, 0.035) 48%, transparent 74%)`;
+
+  const activeTopic =
+    CONTACT_TOPICS.find((t) => t.id === selectedTopicId) ?? CONTACT_TOPICS[0];
+
+  const handleCopyEmail = () => {
+    navigator.clipboard?.writeText("info@flazzy.de");
+    setCopiedEmail(true);
+    window.setTimeout(() => setCopiedEmail(false), 2000);
+  };
 
   const validate = (): boolean => {
     const errors: FormErrors = {};
@@ -56,16 +124,17 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
       const response = await fetch("https://formspree.io/f/mdekdlgq", {
         method: "POST",
         headers: {
-          "Accept": "application/json",
-          "Content-Type": "application/json"
+          Accept: "application/json",
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          topic: activeTopic.label,
           name: name.trim(),
           email: email.trim(),
           phone: phone.trim() || "Keine angegeben",
           message: message.trim(),
-          _subject: `Neue Kontaktanfrage von ${name.trim()} (flazzy.de)`
-        })
+          _subject: `[${activeTopic.label}] Neue Kontaktanfrage von ${name.trim()} (flazzy.de)`,
+        }),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -79,140 +148,275 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
         setFieldErrors({});
       } else {
         if (data && Array.isArray(data.errors) && data.errors.length > 0) {
-          setErrorMessage(data.errors.map((err: { message: string }) => err.message).join(", "));
+          setErrorMessage(
+            data.errors.map((err: { message: string }) => err.message).join(", ")
+          );
         } else {
-          setErrorMessage("Beim Senden ist ein Fehler aufgetreten. Bitte versuche es später noch einmal oder schreibe direkt an info@flazzy.de.");
+          setErrorMessage(
+            "Beim Senden ist ein Fehler aufgetreten. Bitte versuche es später noch einmal oder schreibe direkt an info@flazzy.de."
+          );
         }
       }
     } catch {
-      setErrorMessage("Netzwerkfehler beim Versenden. Bitte prüfe deine Internetverbindung oder sende eine Direkt-Mail an info@flazzy.de.");
+      setErrorMessage(
+        "Netzwerkfehler beim Versenden. Bitte prüfe deine Internetverbindung oder sende eine Direkt-Mail an info@flazzy.de."
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (shouldReduceMotion || !canHover || e.pointerType !== "mouse" || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    spotlightX.set(e.clientX - rect.left);
+    spotlightY.set(e.clientY - rect.top);
+  };
+
+  const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (shouldReduceMotion || !canHover || e.pointerType !== "mouse" || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    spotlightX.set(e.clientX - rect.left);
+    spotlightY.set(e.clientY - rect.top);
+    spotlightOpacity.set(1);
+  };
+
+  const handlePointerLeave = () => {
+    spotlightOpacity.set(0);
+  };
+
   return (
-    <section id="contact" className="py-14 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto scroll-mt-20 border-t border-neutral-900/80">
-      <div className="text-center mb-10 sm:mb-14">
-        <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-4 tracking-tight text-white">
-          Kontakt aufnehmen
-        </h2>
-        <p className="text-neutral-400 max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
-          Fragen zu Ausbildung, Praktikum, einer Junior-Position oder einem meiner Projekte? Schreib mir direkt über das Formular oder per E-Mail.
-        </p>
+    <section
+      id="contact"
+      aria-labelledby="contact-heading"
+      className="relative py-14 md:py-22 px-4 sm:px-6 max-w-7xl mx-auto border-t border-neutral-900 scroll-mt-20"
+    >
+      {/* Section Header */}
+      <div className="mb-8 md:mb-12 text-left">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8 pb-5 sm:pb-6">
+          <div>
+            <p className="text-xs font-medium tracking-[0.04em] text-emerald-400/90 mb-2">Kontakt</p>
+            <h2
+              id="contact-heading"
+              className="font-display text-3xl sm:text-4xl md:text-5xl font-bold tracking-[0.012em] text-white"
+            >
+              Kontakt aufnehmen
+            </h2>
+          </div>
+          <p className="text-neutral-400 text-sm sm:text-base leading-relaxed max-w-xl">
+            Wähle kurz das passende Thema aus oder schreibe direkt per E-Mail – jede Nachricht erreicht mich ohne Umwege.
+          </p>
+        </div>
+        <motion.div
+          aria-hidden="true"
+          initial={shouldReduceMotion ? false : { scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
+          className="h-px w-full bg-gradient-to-r from-neutral-800 via-neutral-800/75 to-transparent origin-left"
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-        {/* Contact Info Sidebar */}
-        <div className="lg:col-span-5 bg-neutral-950/70 border border-neutral-900 rounded-3xl p-5 sm:p-8 backdrop-blur-sm">
-          <h3 className="font-display text-xl sm:text-2xl font-bold text-white mb-3 tracking-tight">
-            Direkter Austausch
-          </h3>
-          <p className="text-neutral-400 text-sm leading-relaxed mb-6 sm:mb-8">
-            Ich antworte in der Regel innerhalb von 24 Stunden auf alle Anfragen – ob zu einer Ausbildung, einem Praktikum, einer Junior-Stelle oder technischen Details zu meinen Projekten.
-          </p>
+      {/* Rounded Obsidian Split Card */}
+      <div
+        ref={cardRef}
+        onPointerMove={handlePointerMove}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        className="relative rounded-[22px] sm:rounded-[28px] border border-neutral-800 bg-neutral-950/95 shadow-[0_24px_80px_rgba(0,0,0,0.75)] overflow-hidden text-left"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/45 to-transparent"
+        />
 
-          <div className="space-y-4 font-mono text-xs sm:text-sm">
-            <a 
-              href="mailto:info@flazzy.de"
-              className="flex items-center gap-4 min-h-[56px] p-3.5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 hover:border-neutral-700 hover:bg-neutral-900 text-neutral-300 hover:text-white transition-colors group"
-            >
-              <div className="w-10 h-10 rounded-xl bg-neutral-800/80 flex items-center justify-center text-neutral-400 group-hover:text-white transition-colors">
-                <Mail size={18} />
-              </div>
+        {!shouldReduceMotion && canHover && (
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-[inherit]"
+            style={{
+              background: spotlightBg,
+              opacity: smoothGlowOpacity,
+            }}
+          />
+        )}
+
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12">
+          {/* Left Metadata & Live Status Column */}
+          <div className="lg:col-span-5 lg:border-r border-b lg:border-b-0 border-neutral-900 p-6 sm:p-8 flex flex-col justify-between gap-6 bg-neutral-900/25">
+            <div className="space-y-6">
               <div>
-                <div className="text-xs font-sans text-neutral-500">Direkt per E-Mail</div>
-                <div className="font-semibold text-white">info@flazzy.de</div>
+                <h3 className="font-display text-xl font-bold text-white mb-2 tracking-[0.015em]">
+                  Direkter Austausch
+                </h3>
+                <p className="text-neutral-400 text-sm leading-relaxed">
+                  Antworten erfolgen in der Regel innerhalb von 24 Stunden – egal ob zu Tools, Code-Details oder neuen Projekten.
+                </p>
               </div>
-            </a>
 
-            <div className="p-4 rounded-2xl bg-neutral-900/30 border border-neutral-900 text-neutral-400 text-xs leading-relaxed space-y-1.5 font-sans">
-              <div className="flex items-center gap-2 text-neutral-300 font-medium">
-                <CheckCircle2 size={14} className="text-emerald-400" />
-                <span>Schnelle Rückmeldung</span>
-              </div>
-              <p className="text-neutral-500 text-xs leading-relaxed">
-                Bewerbungs-, Praktikums- und Projektanfragen werden in der Regel innerhalb von 24 Stunden beantwortet.
-              </p>
+              <dl className="border-t border-neutral-900 divide-y divide-neutral-900 text-xs">
+                <div className="py-3.5 flex items-center justify-between gap-3">
+                  <dt className="text-neutral-500">E-Mail</dt>
+                  <dd className="flex items-center gap-2">
+                    <a
+                      href="mailto:info@flazzy.de"
+                      className="font-mono font-medium text-white hover:text-emerald-400 transition-colors inline-flex items-center gap-1"
+                    >
+                      <span>info@flazzy.de</span>
+                      <ArrowUpRight size={13} className="text-emerald-400" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      aria-label="E-Mail-Adresse kopieren"
+                      className="w-7 h-7 rounded-lg border border-neutral-800 bg-neutral-900/80 text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors inline-flex items-center justify-center cursor-pointer"
+                    >
+                      {copiedEmail ? (
+                        <Check size={12} className="text-emerald-400" />
+                      ) : (
+                        <Copy size={12} />
+                      )}
+                    </button>
+                  </dd>
+                </div>
+                <div className="py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-neutral-500">Antwortzeit</dt>
+                  <dd className="font-mono text-neutral-300">In der Regel &lt; 24 Std.</dd>
+                </div>
+                <div className="py-3.5 flex items-center justify-between gap-4">
+                  <dt className="text-neutral-500">Standort</dt>
+                  <dd className="font-mono text-neutral-300">Delbrück, Deutschland</dd>
+                </div>
+              </dl>
+
+              {/* Better Stack Live Status Widget */}
+              <BetterStackContactWidget />
+            </div>
+
+            <div className="pt-4 border-t border-neutral-900 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-neutral-500">
+              {onOpenLegal ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal("impressum")}
+                    className="inline-flex items-center gap-1 font-mono text-neutral-300 hover:text-emerald-400 transition-colors cursor-pointer underline underline-offset-4"
+                  >
+                    <span>Impressum (§ 5 DDG)</span>
+                  </button>
+                  <span aria-hidden="true" className="text-neutral-700">·</span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal("datenschutz")}
+                    className="inline-flex items-center gap-1 font-mono text-neutral-300 hover:text-emerald-400 transition-colors cursor-pointer underline underline-offset-4"
+                  >
+                    <span>Datenschutz</span>
+                  </button>
+                </>
+              ) : (
+                <a
+                  href="#impressum"
+                  className="inline-flex items-center gap-1 font-mono text-neutral-300 hover:text-emerald-400 transition-colors underline underline-offset-4"
+                >
+                  <span>Impressum (§ 5 DDG)</span>
+                </a>
+              )}
             </div>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-neutral-900 flex flex-col gap-2.5">
-            <p className="text-xs text-neutral-500 leading-relaxed">
-              Rechtliche Pflichtangaben, vollständige Anschrift und Telefonnummer findest du im Impressum.
-            </p>
-            {onOpenLegal ? (
-              <button
-                type="button"
-                onClick={() => onOpenLegal("impressum")}
-                className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 py-2 sm:py-0 text-xs font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer w-fit group"
-              >
-                <Scale size={13} className="text-neutral-500 group-hover:text-white transition-colors" />
-                <span className="underline underline-offset-4">Zum Impressum (§ 5 DDG) →</span>
-              </button>
-            ) : (
-              <a
-                href="#impressum"
-                className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 py-2 sm:py-0 text-xs font-medium text-neutral-400 hover:text-white transition-colors w-fit group"
-              >
-                <Scale size={13} className="text-neutral-500 group-hover:text-white transition-colors" />
-                <span className="underline underline-offset-4">Zum Impressum (§ 5 DDG) →</span>
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/* Formspree Form Box */}
-        <div className="lg:col-span-7 bg-neutral-950/70 border border-neutral-900 rounded-3xl p-5 sm:p-10 backdrop-blur-sm">
-          <AnimatePresence mode="wait">
-            {submitted ? (
-              <motion.div
-                key="success"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="py-12 px-4 text-center flex flex-col items-center justify-center"
-              >
-                <div className="w-16 h-16 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 flex items-center justify-center mb-6">
-                  <CheckCircle2 size={32} />
-                </div>
-                <h3 className="font-display text-2xl sm:text-3xl font-bold text-white mb-2">
-                  Nachricht erfolgreich gesendet!
-                </h3>
-                <p className="text-neutral-400 text-sm sm:text-base max-w-md mx-auto mb-8 leading-relaxed">
-                  Vielen Dank für deine Nachricht. Ich habe deine Anfrage erhalten und melde mich schnellstmöglich bei dir zurück.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSubmitted(false)}
-                  className="min-h-[44px] px-6 py-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 text-xs font-semibold transition-colors cursor-pointer"
+          {/* Right Formspree Form Column */}
+          <div className="lg:col-span-7 p-6 sm:p-9">
+            <AnimatePresence mode="wait">
+              {submitted ? (
+                <motion.div
+                  key="success"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="py-12 text-left space-y-5"
                 >
-                  Weitere Nachricht senden
-                </button>
-              </motion.div>
-            ) : (
-              <form key="form" onSubmit={handleSubmit} className="space-y-6 text-left" noValidate>
-                {errorMessage && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="p-4 rounded-xl bg-red-950/50 border border-red-900/50 text-red-300 text-xs sm:text-sm flex items-start gap-3"
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-400">
+                    <CheckCircle2 size={16} />
+                    <span>Übermittlung abgeschlossen</span>
+                  </div>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                    Nachricht erfolgreich gesendet.
+                  </h3>
+                  <p className="text-neutral-400 text-sm sm:text-base max-w-md leading-relaxed">
+                    Vielen Dank für deine Nachricht zum Thema <strong className="text-white">{activeTopic.label}</strong>. Ich melde mich schnellstmöglich zurück.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitted(false)}
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl border border-neutral-800 bg-neutral-900/80 hover:border-neutral-600 text-xs font-medium text-white transition-colors cursor-pointer"
                   >
-                    <AlertCircle size={18} className="shrink-0 mt-0.5 text-red-400" />
-                    <span>{errorMessage}</span>
-                  </motion.div>
-                )}
+                    Weitere Nachricht senden
+                  </button>
+                </motion.div>
+              ) : (
+                <form key="form" onSubmit={handleSubmit} className="space-y-5" noValidate>
+                  {errorMessage && (
+                    <div
+                      role="alert"
+                      className="p-4 rounded-xl border border-rose-500/40 bg-rose-950/30 text-neutral-100 text-xs sm:text-sm flex items-start gap-3"
+                    >
+                      <AlertCircle size={16} className="shrink-0 mt-0.5 text-rose-400" />
+                      <span>{errorMessage}</span>
+                    </div>
+                  )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  {/* Name Input */}
+                  {/* Quick Topic Selector */}
                   <div>
-                    <label htmlFor="form-name" className="block text-xs font-mono uppercase tracking-wider text-neutral-400 mb-2">
-                      Dein Name <span className="text-neutral-600">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-500">
-                        <User size={16} />
+                    <div className="text-xs font-medium text-neutral-400 mb-2">
+                      Thema wählen
+                    </div>
+                    <LayoutGroup id="contact-topic-selector">
+                      <div
+                        role="radiogroup"
+                        aria-label="Anfrage-Thema"
+                        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-neutral-900/75 border border-neutral-800/80"
+                      >
+                        {CONTACT_TOPICS.map((topic) => {
+                          const isSelected = topic.id === selectedTopicId;
+                          return (
+                            <button
+                              key={topic.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              onClick={() => setSelectedTopicId(topic.id)}
+                              className={`relative min-h-[38px] sm:min-h-0 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap truncate ${
+                                isSelected
+                                  ? "text-black font-semibold"
+                                  : "text-neutral-400 hover:text-white"
+                              }`}
+                            >
+                              {isSelected && (
+                                <motion.span
+                                  layoutId="contact-topic-pill"
+                                  transition={
+                                    shouldReduceMotion
+                                      ? { duration: 0 }
+                                      : { type: "spring", stiffness: 460, damping: 34, mass: 0.75 }
+                                  }
+                                  className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                                />
+                              )}
+                              <span className="relative z-10">{topic.label}</span>
+                            </button>
+                          );
+                        })}
                       </div>
+                    </LayoutGroup>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label
+                        htmlFor="form-name"
+                        className="block text-xs font-medium text-neutral-400 mb-2"
+                      >
+                        Name <span className="text-emerald-400">*</span>
+                      </label>
                       <input
                         type="text"
                         id="form-name"
@@ -221,29 +425,29 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                         value={name}
                         onChange={(e) => {
                           setName(e.target.value);
-                          if (fieldErrors.name) setFieldErrors(prev => ({ ...prev, name: undefined }));
+                          if (fieldErrors.name)
+                            setFieldErrors((prev) => ({ ...prev, name: undefined }));
                         }}
                         placeholder="Max Mustermann"
                         disabled={submitting}
-                        className={`w-full min-h-[44px] pl-10 pr-4 py-3 bg-neutral-900/70 border ${
-                          fieldErrors.name ? "border-red-500 focus:border-red-500" : "border-neutral-800 focus:border-neutral-500"
-                        } rounded-xl text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors`}
+                        className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-neutral-900/60 border ${
+                          fieldErrors.name
+                            ? "border-rose-500/70"
+                            : "border-neutral-800 focus:border-neutral-500"
+                        } text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors`}
                       />
+                      {fieldErrors.name && (
+                        <p className="mt-1.5 text-xs text-rose-400">{fieldErrors.name}</p>
+                      )}
                     </div>
-                    {fieldErrors.name && (
-                      <p className="mt-1.5 text-xs text-red-400 font-mono">{fieldErrors.name}</p>
-                    )}
-                  </div>
 
-                  {/* Email Input */}
-                  <div>
-                    <label htmlFor="form-email" className="block text-xs font-mono uppercase tracking-wider text-neutral-400 mb-2">
-                      Deine E-Mail-Adresse <span className="text-neutral-600">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-500">
-                        <Mail size={16} />
-                      </div>
+                    <div>
+                      <label
+                        htmlFor="form-email"
+                        className="block text-xs font-medium text-neutral-400 mb-2"
+                      >
+                        E-Mail-Adresse <span className="text-emerald-400">*</span>
+                      </label>
                       <input
                         type="email"
                         id="form-email"
@@ -252,30 +456,30 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                         value={email}
                         onChange={(e) => {
                           setEmail(e.target.value);
-                          if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: undefined }));
+                          if (fieldErrors.email)
+                            setFieldErrors((prev) => ({ ...prev, email: undefined }));
                         }}
                         placeholder="name@example.com"
                         disabled={submitting}
-                        className={`w-full min-h-[44px] pl-10 pr-4 py-3 bg-neutral-900/70 border ${
-                          fieldErrors.email ? "border-red-500 focus:border-red-500" : "border-neutral-800 focus:border-neutral-500"
-                        } rounded-xl text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors`}
+                        className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-neutral-900/60 border ${
+                          fieldErrors.email
+                            ? "border-rose-500/70"
+                            : "border-neutral-800 focus:border-neutral-500"
+                        } text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors`}
                       />
+                      {fieldErrors.email && (
+                        <p className="mt-1.5 text-xs text-rose-400">{fieldErrors.email}</p>
+                      )}
                     </div>
-                    {fieldErrors.email && (
-                      <p className="mt-1.5 text-xs text-red-400 font-mono">{fieldErrors.email}</p>
-                    )}
                   </div>
-                </div>
 
-                {/* Optional Phone Input */}
-                <div>
-                  <label htmlFor="form-phone" className="block text-xs font-mono uppercase tracking-wider text-neutral-400 mb-2">
-                    Telefonnummer <span className="text-neutral-600 font-normal normal-case">(optional)</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-500">
-                      <Phone size={16} />
-                    </div>
+                  <div>
+                    <label
+                      htmlFor="form-phone"
+                      className="block text-xs font-medium text-neutral-400 mb-2"
+                    >
+                      Telefonnummer <span className="text-neutral-500">(optional)</span>
+                    </label>
                     <input
                       type="tel"
                       id="form-phone"
@@ -284,19 +488,21 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+49 176 12345678"
                       disabled={submitting}
-                      className="w-full min-h-[44px] pl-10 pr-4 py-3 bg-neutral-900/70 border border-neutral-800 focus:border-neutral-500 rounded-xl text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-neutral-900/60 border border-neutral-800 focus:border-neutral-500 text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors"
                     />
                   </div>
-                </div>
 
-                {/* Message Textarea */}
-                <div>
-                  <label htmlFor="form-message" className="block text-xs font-mono uppercase tracking-wider text-neutral-400 mb-2">
-                    Deine Nachricht <span className="text-neutral-600">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute top-3.5 left-3.5 pointer-events-none text-neutral-500">
-                      <MessageSquare size={16} />
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label
+                        htmlFor="form-message"
+                        className="block text-xs font-medium text-neutral-400"
+                      >
+                        Nachricht <span className="text-emerald-400">*</span>
+                      </label>
+                      <span className="font-mono text-[11px] text-neutral-500 tabular-nums">
+                        {message.length} Zeichen
+                      </span>
                     </div>
                     <textarea
                       id="form-message"
@@ -306,46 +512,49 @@ export function ContactSection({ onOpenLegal }: ContactSectionProps) {
                       value={message}
                       onChange={(e) => {
                         setMessage(e.target.value);
-                        if (fieldErrors.message) setFieldErrors(prev => ({ ...prev, message: undefined }));
+                        if (fieldErrors.message)
+                          setFieldErrors((prev) => ({ ...prev, message: undefined }));
                       }}
-                      placeholder="Hi, ich habe ein Projekt / eine Frage zu..."
+                      placeholder={activeTopic.placeholder}
                       disabled={submitting}
-                      className={`w-full pl-10 pr-4 py-3 bg-neutral-900/70 border ${
-                        fieldErrors.message ? "border-red-500 focus:border-red-500" : "border-neutral-800 focus:border-neutral-500"
-                      } rounded-xl text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors resize-y min-h-[120px]`}
+                      className={`w-full px-4 py-3 rounded-xl bg-neutral-900/60 border ${
+                        fieldErrors.message
+                          ? "border-rose-500/70"
+                          : "border-neutral-800 focus:border-neutral-500"
+                      } text-white placeholder-neutral-600 text-base sm:text-sm focus:outline-none transition-colors resize-y min-h-[120px]`}
                     />
-                  </div>
-                  {fieldErrors.message && (
-                    <p className="mt-1.5 text-xs text-red-400 font-mono">{fieldErrors.message}</p>
-                  )}
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-                  <p className="text-xs text-neutral-500">
-                    Formular per SSL verschlüsselt via Formspree.
-                  </p>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-white text-black font-semibold text-xs px-7 py-3.5 rounded-xl hover:bg-neutral-200 active:scale-[0.99] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md cursor-pointer"
-                    id="contact-submit-btn"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin" />
-                        <span>Wird gesendet...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send size={15} />
-                        <span>Nachricht senden</span>
-                      </>
+                    {fieldErrors.message && (
+                      <p className="mt-1.5 text-xs text-rose-400">{fieldErrors.message}</p>
                     )}
-                  </button>
-                </div>
-              </form>
-            )}
-          </AnimatePresence>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-neutral-900">
+                    <p className="font-mono text-[11px] text-neutral-500">
+                      SSL-Übertragung via Formspree
+                    </p>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-white text-black font-semibold text-xs px-7 py-3 hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      id="contact-submit-btn"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 size={15} className="animate-spin" />
+                          <span>Wird gesendet...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send size={14} />
+                          <span>Nachricht senden</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </section>

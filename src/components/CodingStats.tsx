@@ -1,11 +1,23 @@
 import React, { useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
-import { ArrowUpRight, FolderCode, RotateCcw } from "lucide-react";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useInView,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "motion/react";
+import { ArrowUpRight, Code2, FileCode2, RotateCcw } from "lucide-react";
 import { OdometerNumber } from "./OdometerNumber";
+import { useCanHover } from "../hooks/useIsDesktop";
 
-interface ExtensionStat {
-  ext: string;
+interface BreakdownItem {
+  id: string;
+  keyLabel: string;
   label: string;
+  roleNote: string;
   count: number;
   barClass: string;
   projectCategory?: string;
@@ -17,26 +29,130 @@ interface SummaryMetric {
   suffix: string;
   baseDelayMs: number;
   maxCycles: number;
-  valueClassName?: string;
 }
+
+type StatsViewMode = "languages" | "extensions";
 
 const TOTAL_FILES_REFERENCE = 50490;
 
-const TOP_EXTENSION_STATS: ExtensionStat[] = [
-  { ext: ".ts", label: "TypeScript", count: 19658, barClass: "bg-white/90", projectCategory: "Web" },
-  { ext: ".js", label: "JavaScript", count: 15888, barClass: "bg-neutral-300/85", projectCategory: "Tools" },
-  { ext: ".xml", label: "XML", count: 4597, barClass: "bg-neutral-500/80" },
-  { ext: ".h", label: "C / C++ Header", count: 3120, barClass: "bg-neutral-600/85", projectCategory: "Tools" },
-  { ext: ".json", label: "JSON", count: 2118, barClass: "bg-neutral-700" },
-  { ext: ".py", label: "Python", count: 1791, barClass: "bg-emerald-400/85", projectCategory: "Bots" },
-  { ext: ".md", label: "Markdown", count: 1401, barClass: "bg-neutral-700/80" },
-  { ext: ".tsx", label: "TypeScript JSX", count: 549, barClass: "bg-emerald-500/70", projectCategory: "Web" },
+const EXTENSION_STATS: BreakdownItem[] = [
+  {
+    id: ".ts",
+    keyLabel: ".ts",
+    label: "TypeScript",
+    roleNote: "Web-Plattformen, APIs, MCP-Server und typsichere Backends.",
+    count: 19658,
+    barClass: "bg-white",
+    projectCategory: "Web",
+  },
+  {
+    id: ".js",
+    keyLabel: ".js",
+    label: "JavaScript",
+    roleNote: "Node.js-Skripte, Desktop-Module und leichte Web-Services.",
+    count: 15888,
+    barClass: "bg-emerald-400",
+    projectCategory: "Tools",
+  },
+  {
+    id: ".xml",
+    keyLabel: ".xml",
+    label: "XML & Manifeste",
+    roleNote: "Konfigurationen, UI-Layouts und plattformspezifische Schemas.",
+    count: 4597,
+    barClass: "bg-neutral-400",
+  },
+  {
+    id: ".h",
+    keyLabel: ".h",
+    label: "C / C++ Header",
+    roleNote: "Systemnahe Desktop-Bibliotheken und Native-Erweiterungen.",
+    count: 3120,
+    barClass: "bg-neutral-500",
+    projectCategory: "Tools",
+  },
+  {
+    id: ".json",
+    keyLabel: ".json",
+    label: "JSON",
+    roleNote: "Strukturierte Projektkonfiguration, Paketlisten und Datenmodelle.",
+    count: 2118,
+    barClass: "bg-neutral-600",
+  },
+  {
+    id: ".py",
+    keyLabel: ".py",
+    label: "Python",
+    roleNote: "Discord-Bots, Automatisierungs-Skripte und Flask-Backends.",
+    count: 1791,
+    barClass: "bg-emerald-600",
+    projectCategory: "Bots",
+  },
+  {
+    id: ".md",
+    keyLabel: ".md",
+    label: "Markdown",
+    roleNote: "Technische Dokumentation, Changelogs und Architektur-Notizen.",
+    count: 1401,
+    barClass: "bg-neutral-700",
+  },
+  {
+    id: ".tsx",
+    keyLabel: ".tsx",
+    label: "TypeScript JSX",
+    roleNote: "React-Interfaces, modulare UI-Views und interaktive Tools.",
+    count: 549,
+    barClass: "bg-emerald-300",
+    projectCategory: "Web",
+  },
 ];
 
-const MAX_EXTENSION_COUNT = TOP_EXTENSION_STATS[0].count;
-
-const OTHER_COUNT =
-  TOTAL_FILES_REFERENCE - TOP_EXTENSION_STATS.reduce((sum, item) => sum + item.count, 0);
+const LANGUAGE_GROUP_STATS: BreakdownItem[] = [
+  {
+    id: "ts-react",
+    keyLabel: "TS / TSX",
+    label: "TypeScript & React",
+    roleNote: "Kern aller modernen Web-Apps, Dashboards und MCP-Schnittstellen.",
+    count: 19658 + 549,
+    barClass: "bg-white",
+    projectCategory: "Web",
+  },
+  {
+    id: "js-node",
+    keyLabel: "JS / Node",
+    label: "JavaScript",
+    roleNote: "Automatisierung, Electron-Desktop-Logik und Express-Dienste.",
+    count: 15888,
+    barClass: "bg-emerald-400",
+    projectCategory: "Tools",
+  },
+  {
+    id: "config-docs",
+    keyLabel: "XML / JSON / MD",
+    label: "Struktur & Doku",
+    roleNote: "Saubere Trennung von Konfiguration, Schemas und Dokumentation.",
+    count: 4597 + 2118 + 1401,
+    barClass: "bg-neutral-500",
+  },
+  {
+    id: "cpp-native",
+    keyLabel: "C / C++",
+    label: "System & Header",
+    roleNote: "Performance-kritische Desktop- und System-Integrationen.",
+    count: 3120,
+    barClass: "bg-neutral-600",
+    projectCategory: "Tools",
+  },
+  {
+    id: "python",
+    keyLabel: "Python",
+    label: "Python",
+    roleNote: "Modularer Bot-Betrieb, KI-Workflows und Server-Skripte.",
+    count: 1791,
+    barClass: "bg-emerald-600",
+    projectCategory: "Bots",
+  },
+];
 
 const SUMMARY_METRICS: SummaryMetric[] = [
   {
@@ -47,19 +163,18 @@ const SUMMARY_METRICS: SummaryMetric[] = [
     maxCycles: 2,
   },
   {
-    label: "Zeilen gesamt",
+    label: "Zeilen Code",
     target: 12500000,
     suffix: "+",
     baseDelayMs: 140,
     maxCycles: 2,
   },
   {
-    label: "Zeichen",
+    label: "Zeichen gesamt",
     target: 500000000,
     suffix: "+",
     baseDelayMs: 220,
     maxCycles: 2,
-    valueClassName: "text-lg sm:text-xl xl:text-2xl",
   },
   {
     label: "Code-Volumen",
@@ -83,311 +198,408 @@ interface CodingStatsProps {
 }
 
 export function CodingStats({ onFilterProjectsByCategory }: CodingStatsProps = {}) {
-  const [hoveredExt, setHoveredExt] = useState<string | null>(null);
-  const [pinnedExt, setPinnedExt] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<StatsViewMode>("languages");
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [animationRunId, setAnimationRunId] = useState(0);
+
   const shouldReduceMotion = useReducedMotion();
+  const canHover = useCanHover();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(containerRef, { once: true, amount: 0.12 });
 
-  const focusedExtKey = hoveredExt ?? pinnedExt;
-  const activeExtension = focusedExtKey
-    ? TOP_EXTENSION_STATS.find((item) => item.ext === focusedExtKey) ?? null
-    : null;
+  const spotlightX = useMotionValue(0);
+  const spotlightY = useMotionValue(0);
+  const spotlightOpacity = useMotionValue(0);
+  const smoothGlowOpacity = useSpring(spotlightOpacity, { stiffness: 240, damping: 28 });
+  const spotlightBg = useMotionTemplate`radial-gradient(420px circle at ${spotlightX}px ${spotlightY}px, rgba(255, 255, 255, 0.055), rgba(52, 211, 153, 0.04) 48%, transparent 74%)`;
 
-  const togglePin = (ext: string) => {
-    setPinnedExt((prev) => (prev === ext ? null : ext));
+  const items = viewMode === "languages" ? LANGUAGE_GROUP_STATS : EXTENSION_STATS;
+  const maxItemCount = items[0]?.count ?? 1;
+  const coveredCount = items.reduce((sum, item) => sum + item.count, 0);
+  const otherCount = Math.max(0, TOTAL_FILES_REFERENCE - coveredCount);
+
+  const focusedId = hoveredId ?? pinnedId;
+  const activeItem =
+    (focusedId ? items.find((i) => i.id === focusedId) : null) ?? items[0];
+
+  const handleTogglePin = (id: string) => {
+    setPinnedId((prev) => (prev === id ? null : id));
   };
 
   const handleReplay = () => {
     setAnimationRunId((prev) => prev + 1);
   };
 
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (shouldReduceMotion || !canHover || e.pointerType !== "mouse" || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    spotlightX.set(e.clientX - rect.left);
+    spotlightY.set(e.clientY - rect.top);
+  };
+
+  const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (shouldReduceMotion || !canHover || e.pointerType !== "mouse" || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    spotlightX.set(e.clientX - rect.left);
+    spotlightY.set(e.clientY - rect.top);
+    spotlightOpacity.set(1);
+  };
+
+  const handlePointerLeave = () => {
+    spotlightOpacity.set(0);
+  };
+
   return (
-    <motion.div
+    <div
       ref={containerRef}
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="mt-6 sm:mt-8 rounded-3xl border border-neutral-800/90 bg-neutral-950/75 p-5 sm:p-8 text-left"
+      className="mt-8 sm:mt-10 text-left"
       id="coding-drive-stats"
     >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-white shrink-0">
-            <FolderCode size={18} />
-          </div>
-          <div>
-            <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
-              Codebasis-Statistik
-            </h3>
-            <p className="text-xs sm:text-sm text-neutral-400">
-              Gesamtübersicht{" "}
-              <span aria-hidden="true" className="mx-1.5 text-neutral-700">·</span>
-              ohne <span className="font-mono text-neutral-300">node_modules</span>,{" "}
-              <span className="font-mono text-neutral-300">.venv</span>,{" "}
-              <span className="font-mono text-neutral-300">dist</span> &amp;{" "}
-              <span className="font-mono text-neutral-300">build</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0 self-start sm:self-auto">
-          <span className="font-mono text-xs text-neutral-500 tabular-nums whitespace-nowrap">
-            Top {TOP_EXTENSION_STATS.length} Code-Endungen
-          </span>
-          <button
-            type="button"
-            onClick={handleReplay}
-            className="group inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 sm:px-3 py-2.5 sm:py-1.5 rounded-xl border border-neutral-800 bg-neutral-900/60 hover:border-neutral-600 hover:bg-neutral-900 text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            aria-label="Zahlen- und Balken-Animation erneut abspielen"
-          >
-            <motion.span
-              key={`icon-${animationRunId}`}
-              initial={shouldReduceMotion || animationRunId === 0 ? false : { rotate: -360 }}
-              animate={{ rotate: 0 }}
-              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="inline-flex"
-            >
-              <RotateCcw size={12} />
-            </motion.span>
-            <span>Neu abspielen</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 4 Animated Odometer Summary Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        {SUMMARY_METRICS.map((metric, idx) => (
-          <motion.div
-            key={metric.label}
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={isInView ? { opacity: 1, y: 0 } : undefined}
-            transition={{
-              duration: 0.4,
-              delay: shouldReduceMotion ? 0 : idx * 0.06,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            className="rounded-2xl border border-neutral-900 hover:border-neutral-800 bg-neutral-900/35 p-4 transition-colors"
-          >
-            <div className="text-xs text-neutral-500 mb-1.5">{metric.label}</div>
-            <div
-              className={`font-display font-bold text-white ${
-                metric.valueClassName ?? "text-xl sm:text-2xl"
-              }`}
-            >
-              <OdometerNumber
-                value={metric.target}
-                suffix={metric.suffix}
-                active={isInView}
-                runId={animationRunId}
-                baseDelayMs={metric.baseDelayMs}
-                digitStaggerMs={55}
-                baseCycles={1}
-                maxCycles={metric.maxCycles}
-                stiffness={62}
-                damping={15}
-              />
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Proportional Language Distribution Bar with Staggered Build & Interactive Focus */}
-      <div className="mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 mb-2 min-h-[24px]">
-          <span>Größte Code-Endungen {pinnedExt ? "· Klick zum Lösen" : "· Klick für Details"}</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={activeExtension ? activeExtension.ext : "default"}
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -3 }}
-                transition={{ duration: 0.12, ease: "easeOut" }}
-                className={`font-mono tabular-nums ${
-                  activeExtension ? "text-white" : "text-neutral-400"
-                }`}
-              >
-                {activeExtension
-                  ? `${activeExtension.ext} (${activeExtension.label}) · ${formatInt(activeExtension.count)} Dateien (${formatPercent(activeExtension.count)} %)`
-                  : "50.000+ Dateien gesamt"}
-              </motion.span>
-            </AnimatePresence>
-
-            {activeExtension?.projectCategory && onFilterProjectsByCategory && (
-              <button
-                type="button"
-                onClick={() => onFilterProjectsByCategory(activeExtension.projectCategory!)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-neutral-700 bg-neutral-900 text-[11px] font-medium text-neutral-200 hover:text-white hover:border-neutral-500 transition-colors cursor-pointer"
-              >
-                <span>Kategorie {activeExtension.projectCategory}</span>
-                <ArrowUpRight size={11} />
-              </button>
-            )}
-          </div>
-        </div>
-
+      <div
+        ref={cardRef}
+        onPointerMove={handlePointerMove}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        className="relative rounded-[22px] sm:rounded-[28px] border border-neutral-800 bg-neutral-950/95 shadow-[0_24px_80px_rgba(0,0,0,0.75)] overflow-hidden"
+      >
         <div
-          className="h-3 w-full rounded-full overflow-hidden bg-neutral-900/90 flex gap-[2px] p-[2px]"
-          role="group"
-          aria-label="Proportionale Verteilung der größten Programmiersprachen und Code-Endungen"
-        >
-          {TOP_EXTENSION_STATS.map((item, idx) => {
-            const widthPct = (item.count / TOTAL_FILES_REFERENCE) * 100;
-            const isActive = focusedExtKey === item.ext;
-            const isDimmed = focusedExtKey !== null && !isActive;
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
 
-            return (
+        {!shouldReduceMotion && canHover && (
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-[inherit]"
+            style={{
+              background: spotlightBg,
+              opacity: smoothGlowOpacity,
+            }}
+          />
+        )}
+
+        <div className="relative z-10">
+          {/* Header Bar */}
+          <div className="px-5 sm:px-7 py-5 border-b border-neutral-900 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium tracking-[0.04em] text-emerald-400/90 mb-1">
+                Codebasis-Auswertung
+              </p>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h3 className="font-display text-xl sm:text-2xl font-bold tracking-[0.015em] text-white">
+                  Volumen &amp; Sprachen
+                </h3>
+                <span className="text-xs text-neutral-500">
+                  Ohne <span className="font-mono text-neutral-400">node_modules</span>,{" "}
+                  <span className="font-mono text-neutral-400">.venv</span>,{" "}
+                  <span className="font-mono text-neutral-400">dist</span> &amp;{" "}
+                  <span className="font-mono text-neutral-400">build</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <LayoutGroup id="coding-stats-mode">
+                <div
+                  role="tablist"
+                  aria-label="Ansicht der Codebasis-Statistik"
+                  className="inline-flex items-center gap-1 p-1 rounded-xl bg-neutral-900/80 border border-neutral-800/80"
+                >
+                  {[
+                    { id: "languages" as const, label: "Sprachen", icon: <Code2 size={12} /> },
+                    { id: "extensions" as const, label: "Dateitypen", icon: <FileCode2 size={12} /> },
+                  ].map((tab) => {
+                    const active = viewMode === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          setViewMode(tab.id);
+                          setHoveredId(null);
+                          setPinnedId(null);
+                        }}
+                        className={`relative min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                          active ? "text-black font-semibold" : "text-neutral-400 hover:text-white"
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="coding-stats-pill"
+                            transition={
+                              shouldReduceMotion
+                                ? { duration: 0 }
+                                : { type: "spring", stiffness: 460, damping: 34, mass: 0.75 }
+                            }
+                            className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                          />
+                        )}
+                        <span className="relative z-10 inline-flex">{tab.icon}</span>
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </LayoutGroup>
+
               <button
-                key={`${item.ext}-${animationRunId}`}
                 type="button"
-                onClick={() => togglePin(item.ext)}
-                onMouseEnter={() => setHoveredExt(item.ext)}
-                onFocus={() => setHoveredExt(item.ext)}
-                onMouseLeave={() => setHoveredExt(null)}
-                onBlur={() => setHoveredExt(null)}
-                style={{ width: `${Math.max(widthPct, 1.1)}%` }}
-                className={`relative h-full rounded-[2px] overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white/70 transition-[opacity,transform] duration-150 ${
-                  isActive
-                    ? "opacity-100 scale-y-125"
-                    : isDimmed
-                    ? "opacity-30"
-                    : "opacity-100"
-                }`}
-                aria-label={`${item.ext} (${item.label}): ${formatInt(item.count)} Dateien, ${formatPercent(item.count)} Prozent`}
-                title={`${item.ext}: ${formatInt(item.count)} Dateien (${formatPercent(item.count)} %)`}
+                onClick={handleReplay}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl border border-neutral-800 bg-neutral-900/70 hover:border-neutral-600 text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer shrink-0"
+                aria-label="Zahlen- und Balken-Animation erneut abspielen"
               >
                 <motion.span
-                  initial={shouldReduceMotion ? false : { scaleX: 0 }}
-                  animate={isInView ? { scaleX: 1 } : undefined}
-                  transition={{
-                    duration: 0.45,
-                    delay: shouldReduceMotion ? 0 : 0.14 + idx * 0.055,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  className={`block h-full w-full origin-left ${item.barClass}`}
-                />
+                  key={`icon-${animationRunId}`}
+                  initial={shouldReduceMotion || animationRunId === 0 ? false : { rotate: -360 }}
+                  animate={{ rotate: 0 }}
+                  transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-flex"
+                >
+                  <RotateCcw size={12} />
+                </motion.span>
+                <span>Replay</span>
               </button>
-            );
-          })}
+            </div>
+          </div>
 
-          <div
-            key={`other-${animationRunId}`}
-            style={{ width: `${(OTHER_COUNT / TOTAL_FILES_REFERENCE) * 100}%` }}
-            className={`h-full rounded-[2px] overflow-hidden transition-opacity duration-150 ${
-              focusedExtKey !== null ? "opacity-30" : "opacity-100"
-            }`}
-            title={`Weitere Endungen: ${formatInt(OTHER_COUNT)} Dateien`}
-          >
-            <motion.span
-              initial={shouldReduceMotion ? false : { scaleX: 0 }}
-              animate={isInView ? { scaleX: 1 } : undefined}
-              transition={{
-                duration: 0.4,
-                delay: shouldReduceMotion ? 0 : 0.14 + TOP_EXTENSION_STATS.length * 0.055,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              className="block h-full w-full origin-left bg-neutral-800"
-            />
+          {/* 4-Column Hairline KPI Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-neutral-900">
+            {SUMMARY_METRICS.map((metric, idx) => (
+              <div
+                key={metric.label}
+                className={`px-5 sm:px-7 py-4 sm:py-5 border-neutral-900 ${
+                  idx % 2 === 1 ? "border-l" : ""
+                } ${idx >= 2 ? "border-t lg:border-t-0" : ""} ${
+                  idx > 0 ? "lg:border-l" : ""
+                }`}
+              >
+                <div className="text-xs text-neutral-500 mb-1.5">{metric.label}</div>
+                <div className="font-display text-lg sm:text-2xl font-bold text-white truncate">
+                  <OdometerNumber
+                    value={metric.target}
+                    suffix={metric.suffix}
+                    active={isInView}
+                    runId={animationRunId}
+                    baseDelayMs={metric.baseDelayMs}
+                    digitStaggerMs={55}
+                    baseCycles={1}
+                    maxCycles={metric.maxCycles}
+                    stiffness={62}
+                    damping={15}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Interactive Split Body */}
+          <div className="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            {/* Left: Proportional Spectrum Bar + Active Detail Inspector */}
+            <div className="lg:col-span-5 space-y-5">
+              <div>
+                <div className="flex items-center justify-between text-xs text-neutral-500 mb-2.5">
+                  <span>Proportionale Verteilung</span>
+                  <span className="font-mono text-[11px] tabular-nums text-neutral-400">
+                    {formatInt(TOTAL_FILES_REFERENCE)} Dateien
+                  </span>
+                </div>
+
+                <div
+                  className="h-3.5 w-full rounded-lg overflow-hidden bg-neutral-900 flex gap-px p-[1px] border border-neutral-800/80"
+                  role="group"
+                  aria-label="Proportionale Verteilung der Codebasis"
+                >
+                  {items.map((item, idx) => {
+                    const widthPct = (item.count / TOTAL_FILES_REFERENCE) * 100;
+                    const isFocused = activeItem.id === item.id;
+                    const isDimmed = focusedId !== null && focusedId !== item.id;
+
+                    return (
+                      <button
+                        key={`${viewMode}-${item.id}-${animationRunId}`}
+                        type="button"
+                        onClick={() => handleTogglePin(item.id)}
+                        onMouseEnter={() => setHoveredId(item.id)}
+                        onFocus={() => setHoveredId(item.id)}
+                        onMouseLeave={() => setHoveredId(null)}
+                        onBlur={() => setHoveredId(null)}
+                        style={{ width: `${Math.max(widthPct, 1.8)}%` }}
+                        className={`relative h-full overflow-hidden rounded-[4px] cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white transition-opacity duration-150 ${
+                          isDimmed ? "opacity-30" : isFocused ? "opacity-100" : "opacity-85"
+                        }`}
+                        aria-label={`${item.label}: ${formatInt(item.count)} Dateien`}
+                      >
+                        <motion.span
+                          initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                          animate={isInView ? { scaleX: 1 } : undefined}
+                          transition={{
+                            duration: 0.45,
+                            delay: shouldReduceMotion ? 0 : 0.1 + idx * 0.04,
+                            ease: [0.16, 1, 0.3, 1],
+                          }}
+                          className={`block h-full w-full origin-left ${item.barClass}`}
+                        />
+                      </button>
+                    );
+                  })}
+
+                  {otherCount > 0 && (
+                    <div
+                      key={`other-${viewMode}-${animationRunId}`}
+                      style={{ width: `${(otherCount / TOTAL_FILES_REFERENCE) * 100}%` }}
+                      className={`h-full overflow-hidden rounded-[4px] transition-opacity duration-150 ${
+                        focusedId !== null ? "opacity-30" : "opacity-100"
+                      }`}
+                      title={`Weitere Endungen: ${formatInt(otherCount)} Dateien`}
+                    >
+                      <motion.span
+                        initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                        animate={isInView ? { scaleX: 1 } : undefined}
+                        transition={{
+                          duration: 0.4,
+                          delay: shouldReduceMotion ? 0 : 0.1 + items.length * 0.04,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                        className="block h-full w-full origin-left bg-neutral-800"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Active Item Inspector */}
+              <div className="pt-4 border-t border-neutral-900">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div
+                    key={`${viewMode}-${activeItem.id}`}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs text-neutral-400">
+                      <span className="font-mono text-neutral-300">
+                        {activeItem.keyLabel}
+                        {pinnedId === activeItem.id ? " · Fixiert" : ""}
+                      </span>
+                      <span className="font-mono tabular-nums text-emerald-400 font-medium">
+                        {formatPercent(activeItem.count)} % Anteil
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+                        {activeItem.label}
+                      </div>
+                      <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed mt-1.5">
+                        {activeItem.roleNote}
+                      </p>
+                    </div>
+
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+                      <div className="font-mono text-xs text-neutral-300 tabular-nums">
+                        <span className="text-white font-semibold">
+                          {formatInt(activeItem.count)}
+                        </span>{" "}
+                        analysierte Dateien
+                      </div>
+
+                      {activeItem.projectCategory && onFilterProjectsByCategory && (
+                        <button
+                          type="button"
+                          onClick={() => onFilterProjectsByCategory(activeItem.projectCategory!)}
+                          className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl border border-neutral-800 bg-neutral-900/75 hover:border-neutral-600 text-xs font-medium text-neutral-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <span>{activeItem.projectCategory}-Projekte</span>
+                          <ArrowUpRight size={13} className="text-emerald-400" />
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* Right: Interactive Ranked Breakdown Rows */}
+            <div className="lg:col-span-7 divide-y divide-neutral-900 border-t lg:border-t-0 border-neutral-900">
+              {items.map((item, idx) => {
+                const isSelected = activeItem.id === item.id;
+                const isPinned = pinnedId === item.id;
+                const isDimmed = focusedId !== null && !isSelected;
+                const fillRatio = item.count / maxItemCount;
+
+                return (
+                  <button
+                    key={`${viewMode}-row-${item.id}`}
+                    type="button"
+                    onClick={() => handleTogglePin(item.id)}
+                    onMouseEnter={() => setHoveredId(item.id)}
+                    onFocus={() => setHoveredId(item.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    onBlur={() => setHoveredId(null)}
+                    aria-pressed={isPinned}
+                    className={`group w-full py-3 px-3 -mx-3 sm:px-4 sm:-mx-4 rounded-xl text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white ${
+                      isSelected ? "bg-neutral-900/65" : "hover:bg-neutral-900/40"
+                    } ${isDimmed ? "opacity-50" : "opacity-100"}`}
+                  >
+                    <div className="flex items-center justify-between gap-3 mb-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="font-mono text-xs font-medium text-white shrink-0">
+                          {item.keyLabel}
+                        </span>
+                        <span className="text-xs text-neutral-400 truncate">
+                          {item.label}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0 font-mono text-xs tabular-nums">
+                        <span className="text-neutral-200">
+                          <OdometerNumber
+                            value={item.count}
+                            active={isInView}
+                            runId={animationRunId}
+                            baseDelayMs={110 + idx * 35}
+                            digitStaggerMs={28}
+                            baseCycles={1}
+                            maxCycles={1}
+                            stiffness={85}
+                            damping={18}
+                          />
+                        </span>
+                        <span className="text-neutral-500 w-12 text-right">
+                          {formatPercent(item.count)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      aria-hidden="true"
+                      className="h-1.5 w-full rounded-full bg-neutral-900 overflow-hidden"
+                    >
+                      <motion.div
+                        key={`row-bar-${viewMode}-${item.id}-${animationRunId}`}
+                        initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                        animate={isInView ? { scaleX: fillRatio } : undefined}
+                        transition={{
+                          duration: 0.55,
+                          delay: shouldReduceMotion ? 0 : 0.15 + idx * 0.04,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                        className={`h-full w-full origin-left rounded-full ${item.barClass}`}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Top Code Extensions Grid with Staggered Bars & Synchronized Hover / Click Pin */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-        {TOP_EXTENSION_STATS.map((item, idx) => {
-          const isHighlighted = focusedExtKey === item.ext;
-          const isPinned = pinnedExt === item.ext;
-          const isDimmed = focusedExtKey !== null && !isHighlighted;
-          const relativeFillRatio = item.count / MAX_EXTENSION_COUNT;
-
-          return (
-            <motion.button
-              key={item.ext}
-              type="button"
-              onClick={() => togglePin(item.ext)}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-              animate={
-                isInView
-                  ? {
-                      opacity: isDimmed ? 0.55 : 1,
-                      y: isHighlighted && !shouldReduceMotion ? -2 : 0,
-                    }
-                  : undefined
-              }
-              transition={{
-                duration: 0.28,
-                delay: shouldReduceMotion || focusedExtKey !== null ? 0 : 0.18 + idx * 0.04,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              onMouseEnter={() => setHoveredExt(item.ext)}
-              onFocus={() => setHoveredExt(item.ext)}
-              onMouseLeave={() => setHoveredExt(null)}
-              onBlur={() => setHoveredExt(null)}
-              aria-pressed={isPinned}
-              className={`relative overflow-hidden rounded-xl border min-h-[48px] px-3.5 pt-2.5 pb-3 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white/70 ${
-                isHighlighted
-                  ? "border-neutral-500/80 bg-neutral-900/85"
-                  : "border-neutral-900 bg-neutral-900/30 hover:border-neutral-800"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    aria-hidden="true"
-                    className={`w-1.5 h-3.5 rounded-[2px] shrink-0 transition-transform duration-150 ${
-                      item.barClass
-                    } ${isHighlighted ? "scale-y-110" : ""}`}
-                  />
-                  <span className="font-mono text-xs font-medium text-neutral-200 truncate">
-                    {item.ext}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0 font-mono text-xs tabular-nums">
-                  <OdometerNumber
-                    value={item.count}
-                    active={isInView}
-                    runId={animationRunId}
-                    baseDelayMs={160 + idx * 45}
-                    digitStaggerMs={32}
-                    baseCycles={1}
-                    maxCycles={1}
-                    stiffness={85}
-                    damping={18}
-                    className="text-neutral-200"
-                  />
-                  <span className="text-[11px] text-neutral-500 hidden sm:inline">
-                    {formatPercent(item.count)}%
-                  </span>
-                </div>
-              </div>
-
-              {/* Proportional Share Hairline Indicator */}
-              <div
-                aria-hidden="true"
-                className="mt-2.5 h-[2px] w-full rounded-full bg-neutral-900 overflow-hidden"
-              >
-                <motion.div
-                  key={`tile-bar-${item.ext}-${animationRunId}`}
-                  initial={shouldReduceMotion ? false : { scaleX: 0 }}
-                  animate={isInView ? { scaleX: relativeFillRatio } : undefined}
-                  transition={{
-                    duration: 0.65,
-                    delay: shouldReduceMotion ? 0 : 0.25 + idx * 0.05,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  className={`h-full w-full origin-left ${item.barClass} ${
-                    isHighlighted ? "opacity-100" : "opacity-75"
-                  }`}
-                />
-              </div>
-            </motion.button>
-          );
-        })}
-      </div>
-    </motion.div>
+    </div>
   );
 }
