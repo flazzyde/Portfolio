@@ -38,26 +38,26 @@ interface CertificateMeta {
 }
 
 const CERTIFICATE_META: Record<string, CertificateMeta> = {
-  "cisco-ccst": {
+  "cisco-linux-unhatched": {
     summary:
-      "Offizielle Cisco-Zertifizierung für praxisnahe Netzwerk-Architektur, Protokollanalyse und strukturierte Fehlerdiagnose.",
-    focusArea: "Netzwerktechnik & Infrastruktur",
+      "Cisco-Nachweis in Zusammenarbeit mit NDG über den sicheren Umgang mit der Linux-Kommandozeile, Systemnavigation und Rechteverwaltung.",
+    focusArea: "Linux & Shell-Grundlagen",
     topics: [
-      "TCP/IP, IPv4 & IPv6 Subnetting",
-      "Routing, Switching & VLAN-Grundlagen",
-      "Ports, Dienste & Paket-Analyse",
-      "Systematisches Netzwerk-Troubleshooting",
+      "Linux-Kommandozeile & Shell-Navigation",
+      "Datei- & Verzeichnisverwaltung im System",
+      "Dateiberechtigungen & Eigentümerrechte",
+      "Automatisierung durch einfache Shell-Skripte",
     ],
   },
-  "cisco-cybersec": {
+  "cisco-iot": {
     summary:
-      "Fundierter Nachweis von Cisco über Schutzmechanismen, Risikoanalyse und Abwehr gängiger Angriffsvektoren.",
-    focusArea: "IT-Sicherheit & Systemhärtung",
+      "Cisco-Zertifizierung zu Grundlagen des Internet of Things, vernetzten Systemen, Datenanalyse und Intent-Based Networking.",
+    focusArea: "Internet of Things & Vernetzung",
     topics: [
-      "Bedrohungs- & Schwachstellenanalyse",
-      "Netzwerkverteidigung & Firewalling",
-      "Endpoint-Sicherheit & Zugriffskontrolle",
-      "Kryptografie & Datenschutz-Grundlagen",
+      "IoT-Architektur, Sensoren & Digitale Transformation",
+      "Vernetzung & Intent-Based Networking",
+      "Datenanalyse, KI/ML im IoT-Kontext",
+      "Sicherheitsanforderungen vernetzter Geräte",
     ],
   },
   "ibm-ai-literacy": {

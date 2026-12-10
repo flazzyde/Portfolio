@@ -2,6 +2,7 @@ import { motion, MotionConfig, useScroll, useSpring, useTransform, useMotionValu
 import { 
   Github, 
   Mail, 
+  Bell,
   Terminal, 
   ChevronDown,
   MessageSquare,
@@ -11,9 +12,12 @@ import {
   Search,
   X
 } from "lucide-react";
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LegalSection, LegalTab } from "./components/LegalSection";
 import { ContactSection } from "./components/ContactForm";
+import { NewsletterSection } from "./components/NewsletterSection";
+import { NewsletterModal } from "./components/NewsletterModal";
+import { NewsletterFloatingPrompt, NewsletterInlineInvite } from "./components/NewsletterPrompts";
 import { BetterStackFooterBadge } from "./components/BetterStackStatus";
 import { GitHubActivity } from "./components/GitHubActivity";
 import { CodingStats } from "./components/CodingStats";
@@ -618,17 +622,17 @@ ProjectCard.displayName = "ProjectCard";
 
 const CERTIFICATES_DATA: Certificate[] = [
   {
-    id: "cisco-ccst",
+    id: "cisco-linux-unhatched",
     company: "Cisco",
-    title: "Cisco Certified Support Technician (CCST) Networking",
+    title: "Linux Unhatched",
     verificationUrl: "https://www.credly.com/badges/6936701a-6e9e-47b3-92fa-60a3595aafc5",
     isIframe: true,
     iframeSrc: "https://www.credly.com/embedded_badge/6936701a-6e9e-47b3-92fa-60a3595aafc5"
   },
   {
-    id: "cisco-cybersec",
+    id: "cisco-iot",
     company: "Cisco",
-    title: "Cisco Cybersecurity Badge",
+    title: "Introduction to IoT",
     verificationUrl: "https://www.credly.com/badges/f88c4876-bdbc-4378-99c2-bb2979ebe7d2",
     isIframe: true,
     iframeSrc: "https://www.credly.com/embedded_badge/f88c4876-bdbc-4378-99c2-bb2979ebe7d2"
@@ -661,7 +665,134 @@ function PortfolioPage({
   const [legalOpen, setLegalOpen] = useState(false);
   const [activeLegalTab, setActiveLegalTab] = useState<LegalTab>("impressum");
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [newsletterModalOpen, setNewsletterModalOpen] = useState(false);
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("flazzy_newsletter_subscribed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [newsletterCooldownUntil, setNewsletterCooldownUntil] = useState<number>(() => {
+    try {
+      const raw = window.localStorage.getItem("flazzy_newsletter_cooldown_until");
+      const parsed = raw ? Number.parseInt(raw, 10) : 0;
+      return Number.isFinite(parsed) ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [dwellReady, setDwellReady] = useState(false);
+  const [scrollDepthPct, setScrollDepthPct] = useState(0);
+  const [isBottomNewsletterInView, setIsBottomNewsletterInView] = useState(false);
+  const hasAutoOpenedNewsletterRef = useRef(false);
   const shouldReduceMotion = useReducedMotion();
+
+  const NEWSLETTER_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+
+  const persistCooldown = useCallback(() => {
+    const until = Date.now() + NEWSLETTER_COOLDOWN_MS;
+    setNewsletterCooldownUntil(until);
+    try {
+      window.localStorage.setItem("flazzy_newsletter_cooldown_until", String(until));
+    } catch {
+      // ignore storage errors
+    }
+  }, [NEWSLETTER_COOLDOWN_MS]);
+
+  const markNewsletterSubscribed = useCallback(() => {
+    setNewsletterSubscribed(true);
+    try {
+      window.localStorage.setItem("flazzy_newsletter_subscribed", "1");
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const openNewsletterModal = useCallback((isManual = true) => {
+    if (!isManual) {
+      hasAutoOpenedNewsletterRef.current = true;
+    }
+    setNewsletterModalOpen(true);
+  }, []);
+
+  const closeNewsletterModal = useCallback(() => {
+    setNewsletterModalOpen(false);
+    if (!newsletterSubscribed) {
+      persistCooldown();
+    }
+  }, [newsletterSubscribed, persistCooldown]);
+
+  const dismissFloatingPrompt = useCallback(() => {
+    persistCooldown();
+  }, [persistCooldown]);
+
+  // Wait 12 seconds before any automatic newsletter prompt can appear
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDwellReady(true);
+    }, 12000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Suppress floating/auto prompts whenever bottom #newsletter section is visible
+  useEffect(() => {
+    const target = document.getElementById("newsletter");
+    if (!target || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsBottomNewsletterInView(entry.isIntersecting);
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  const canAutoTriggerNewsletter =
+    !newsletterSubscribed &&
+    Date.now() >= newsletterCooldownUntil &&
+    dwellReady &&
+    !hasAutoOpenedNewsletterRef.current &&
+    !newsletterModalOpen &&
+    !selectedProject &&
+    !legalOpen &&
+    !isCommandPaletteOpen &&
+    !isMenuOpen &&
+    !isBottomNewsletterInView;
+
+  // Scroll-depth trigger (~65% scroll after dwell time)
+  useEffect(() => {
+    if (!canAutoTriggerNewsletter) return;
+    if (scrollDepthPct >= 65) {
+      openNewsletterModal(false);
+    }
+  }, [canAutoTriggerNewsletter, scrollDepthPct, openNewsletterModal]);
+
+  // Desktop exit-intent trigger when cursor leaves near top edge
+  useEffect(() => {
+    if (!canAutoTriggerNewsletter) return;
+    const handleMouseLeave = (e: MouseEvent) => {
+      if (window.innerWidth < 1024) return;
+      if (e.clientY <= 8 && !e.relatedTarget) {
+        openNewsletterModal(false);
+      }
+    };
+    document.addEventListener("mouseleave", handleMouseLeave);
+    return () => document.removeEventListener("mouseleave", handleMouseLeave);
+  }, [canAutoTriggerNewsletter, openNewsletterModal]);
+
+  const showFloatingNewsletterPrompt =
+    !newsletterSubscribed &&
+    Date.now() >= newsletterCooldownUntil &&
+    dwellReady &&
+    scrollDepthPct >= 38 &&
+    !newsletterModalOpen &&
+    !selectedProject &&
+    !legalOpen &&
+    !isCommandPaletteOpen &&
+    !isMenuOpen &&
+    !isBottomNewsletterInView;
 
   // Global Cmd+K / Ctrl+K shortcut for Quick Command Palette
   useEffect(() => {
@@ -779,6 +910,10 @@ function PortfolioPage({
       const sy = window.scrollY;
       setShowScrollTop(sy > 400);
       setHeroScrollFaded(sy > 90);
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0) {
+        setScrollDepthPct(Math.round((sy / docHeight) * 100));
+      }
     };
 
     handleScroll();
@@ -901,7 +1036,7 @@ function PortfolioPage({
             </span>
           </a>
           
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-neutral-400">
+          <div className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-400">
             {[
               { label: "Projekte", href: "#work", id: "nav-projekte" },
               { label: "Zertifikate", href: "#certificates", id: "nav-zertifikate" },
@@ -917,6 +1052,14 @@ function PortfolioPage({
                 {item.label}
               </a>
             ))}
+            <button
+              type="button"
+              onClick={() => openNewsletterModal(true)}
+              className="hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              id="nav-newsletter"
+            >
+              Newsletter
+            </button>
           </div>
 
           <div className="hidden md:block shrink-0">
@@ -970,6 +1113,19 @@ function PortfolioPage({
                     {item.label}
                   </motion.a>
                 ))}
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    openNewsletterModal(true);
+                  }}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.24 }}
+                  className="font-display text-2xl font-bold tracking-[0.012em] text-emerald-400 hover:text-emerald-300 transition-colors py-2.5 min-h-[44px] flex items-center border-b border-neutral-900/40 text-left cursor-pointer"
+                >
+                  Newsletter
+                </motion.button>
                 
                 <motion.div 
                   initial={{ opacity: 0, y: 15 }}
@@ -1073,7 +1229,7 @@ function PortfolioPage({
                 Ausgewählte Projekte
                 <ChevronDown size={15} className="transform -rotate-90" />
               </a>
-              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto">
                 <a 
                   href="#contact"
                   className="flex-1 sm:flex-initial min-h-[44px] px-5 py-3 rounded-xl border border-neutral-800 bg-neutral-950/70 text-neutral-200 text-sm font-medium hover:border-neutral-600 hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
@@ -1091,6 +1247,16 @@ function PortfolioPage({
                 >
                   <Github size={18} />
                 </a>
+                <button
+                  type="button"
+                  onClick={() => openNewsletterModal(true)}
+                  className="min-w-[44px] min-h-[44px] px-3.5 py-3 rounded-xl border border-neutral-900 bg-neutral-950/70 text-neutral-300 hover:text-white hover:border-emerald-400/50 transition-colors inline-flex items-center justify-center gap-2 text-xs font-medium shrink-0 cursor-pointer whitespace-nowrap"
+                  aria-label="Newsletter abonnieren"
+                  id="hero-newsletter-btn"
+                >
+                  <Bell size={15} className="text-emerald-400" />
+                  <span>Updates</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsCommandPaletteOpen(true)}
@@ -1318,6 +1484,15 @@ function PortfolioPage({
         )}
       </section>
 
+      <div className="pb-10 md:pb-14">
+        <NewsletterInlineInvite
+          id="invite-after-work"
+          label="Neue Software-Releases, Tools & Linux-Updates direkt ins Postfach"
+          buttonText="Updates abonnieren"
+          onOpen={() => openNewsletterModal(true)}
+        />
+      </div>
+
       {/* Certificates Section */}
       <section
         id="certificates"
@@ -1542,8 +1717,23 @@ function PortfolioPage({
         </div>
       </section>
 
+      <div className="pt-8 md:pt-12">
+        <NewsletterInlineInvite
+          id="invite-before-contact"
+          label="Kein Spam – nur gelegentliche Hinweise zu neuen Releases & Infrastruktur-Beiträgen"
+          buttonText="Newsletter öffnen"
+          onOpen={() => openNewsletterModal(true)}
+        />
+      </div>
+
       {/* Contact Form Section (Formspree) */}
       <ContactSection onOpenLegal={openLegal} />
+
+      {/* Newsletter Section (Brevo Double-Opt-In) */}
+      <NewsletterSection
+        onOpenLegal={openLegal}
+        onSubscribed={markNewsletterSubscribed}
+      />
       </main>
 
       {/* Footer */}
@@ -1632,6 +1822,16 @@ function PortfolioPage({
                     <a href="#contact" className="hover:text-white transition-colors inline-flex items-center py-0.5">
                       Kontakt
                     </a>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => openNewsletterModal(true)}
+                      className="hover:text-emerald-400 transition-colors inline-flex items-center gap-1.5 py-0.5 cursor-pointer"
+                      id="footer-newsletter-btn"
+                    >
+                      <span>Newsletter</span>
+                    </button>
                   </li>
                 </ul>
               </div>
@@ -1752,6 +1952,15 @@ function PortfolioPage({
         onClose={() => setSelectedProject(null)}
       />
 
+      {/* Centered Newsletter Popup Modal */}
+      <NewsletterModal
+        isOpen={newsletterModalOpen}
+        onClose={closeNewsletterModal}
+        onOpenLegal={openLegal}
+        onSubscribed={markNewsletterSubscribed}
+        suspendClose={legalOpen}
+      />
+
       {/* Centered Legal Modal (Impressum & Datenschutz) */}
       <LegalSection
         isOpen={legalOpen}
@@ -1769,6 +1978,14 @@ function PortfolioPage({
         onOpenProject={(proj) => {
           openProjectModal(proj);
         }}
+        onOpenNewsletter={() => openNewsletterModal(true)}
+      />
+
+      {/* Dismissible Bottom-Right Newsletter Mini-Prompt */}
+      <NewsletterFloatingPrompt
+        visible={showFloatingNewsletterPrompt}
+        onOpen={() => openNewsletterModal(true)}
+        onDismiss={dismissFloatingPrompt}
       />
 
       {/* Accessibility Control Panel (Bottom-Left) */}

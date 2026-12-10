@@ -32,6 +32,7 @@ const DATENSCHUTZ_TOC: TocItem[] = [
   { id: "ds-cookies", label: "5. Cookies & Browser-Speicher" },
   { id: "ds-formspree", label: "6. Kontaktformular (Formspree)" },
   { id: "ds-drittanbieter", label: "7. Externe Badges & Status" },
+  { id: "ds-newsletter", label: "8. Newsletter (Brevo)" },
 ];
 
 export function LegalSection({
@@ -147,7 +148,7 @@ export function LegalSection({
           role="dialog"
           aria-modal="true"
           aria-labelledby="legal-modal-heading"
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-10"
+          className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-10"
         >
           <motion.div
             key="legal-modal-card"
@@ -693,6 +694,44 @@ function DatenschutzDetails() {
               className="text-white underline underline-offset-4 hover:text-emerald-400"
             >
               https://betterstack.com/privacy
+            </a>
+          </p>
+        </div>
+
+        <div id="ds-newsletter" className="scroll-mt-5 space-y-3.5">
+          <h4 className="font-display font-medium tracking-[0.015em] text-lg text-white mb-2.5">
+            8. Newsletter-Versand über Brevo (Double-Opt-In)
+          </h4>
+          <p>
+            Wenn Sie unseren Newsletter abonnieren, verarbeiten wir Ihre eingegebene E-Mail-Adresse ausschließlich
+            zum Versand von Release-Notes, Projekt-Updates und technischen Informationen auf Grundlage Ihrer
+            ausdrücklichen Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 7 Abs. 2 UWG).
+          </p>
+          <p>
+            Die Anmeldung erfolgt über ein strenges <strong>Double-Opt-In-Verfahren</strong>: Nach dem Absenden
+            des Formulars erhalten Sie eine Bestätigungs-E-Mail mit einem persönlichen Bestätigungslink. Erst
+            nach Aktivierung dieses Links wird Ihre Adresse endgültig in die Versandliste aufgenommen; Anmelde-
+            und Bestätigungszeitpunkt werden als Nachweis der Einwilligung protokolliert.
+          </p>
+          <p>
+            Für den technischen Versand setzen wir den europäischen Dienstleister <strong>Brevo</strong>{" "}
+            (Sendinblue GmbH, Köpenicker Straße 126, 10179 Berlin / Brevo SAS, Paris, Frankreich) auf Basis
+            eines Auftragsverarbeitungsvertrags (Art. 28 DSGVO) ein. Ihre Einwilligung können Sie jederzeit
+            mit Wirkung für die Zukunft über den Abmeldelink am Ende jeder E-Mail oder per Nachricht an{" "}
+            <a
+              href="mailto:info@flazzy.de"
+              className="text-white underline underline-offset-4 hover:text-emerald-400"
+            >
+              info@flazzy.de
+            </a>{" "}
+            widerrufen. Datenschutzerklärung von Brevo:{" "}
+            <a
+              href="https://www.brevo.com/de/legal/privacypolicy/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-white underline underline-offset-4 hover:text-emerald-400"
+            >
+              https://www.brevo.com/de/legal/privacypolicy/
             </a>
           </p>
         </div>

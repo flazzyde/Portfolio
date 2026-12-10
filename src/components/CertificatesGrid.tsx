@@ -18,24 +18,24 @@ interface CertificateMeta {
 }
 
 const CERTIFICATE_META: Record<string, CertificateMeta> = {
-  "cisco-ccst": {
+  "cisco-linux-unhatched": {
     summary:
-      "Offizielle Cisco-Zertifizierung für Netzwerk-Architektur, Protokollanalyse und systematische Fehlerdiagnose.",
-    focusArea: "Netzwerktechnik",
+      "Cisco-Nachweis in Zusammenarbeit mit NDG über den sicheren Umgang mit der Linux-Kommandozeile, Systemnavigation und Rechteverwaltung.",
+    focusArea: "Linux & Shell",
     topics: [
-      "TCP/IP, IPv4 & IPv6 Subnetting",
-      "Routing, Switching & VLAN-Grundlagen",
-      "Ports, Dienste & Paket-Analyse",
+      "Linux-Kommandozeile & Systemnavigation",
+      "Dateiberechtigungen & Eigentümerrechte",
+      "Automatisierung durch einfache Skripte",
     ],
   },
-  "cisco-cybersec": {
+  "cisco-iot": {
     summary:
-      "Fundierter Cisco-Nachweis über Schutzmechanismen, Risikoanalyse und Abwehr gängiger Angriffsvektoren.",
-    focusArea: "IT-Sicherheit",
+      "Cisco-Zertifizierung zu Grundlagen des Internet of Things, vernetzten Systemen und Intent-Based Networking.",
+    focusArea: "Internet of Things",
     topics: [
-      "Bedrohungs- & Schwachstellenanalyse",
-      "Netzwerkverteidigung & Firewalling",
-      "Endpoint-Sicherheit & Kryptografie",
+      "IoT-Architektur & Digitale Transformation",
+      "Intent-Based Networking & Gerätevernetzung",
+      "Datenanalyse & Sicherheit vernetzter Systeme",
     ],
   },
   "ibm-ai-literacy": {

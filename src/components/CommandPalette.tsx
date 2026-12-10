@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   Award,
+  Bell,
   Code2,
   FolderCode,
   Github,
@@ -29,6 +30,7 @@ interface CommandPaletteProps {
   projects: ModalProject[];
   onJumpToSection: (sectionId: string) => void;
   onOpenProject: (project: ModalProject) => void;
+  onOpenNewsletter?: () => void;
 }
 
 export function CommandPalette({
@@ -37,6 +39,7 @@ export function CommandPalette({
   projects,
   onJumpToSection,
   onOpenProject,
+  onOpenNewsletter,
 }: CommandPaletteProps) {
   const shouldReduceMotion = useReducedMotion();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -99,6 +102,21 @@ export function CommandPalette({
         icon: <Mail size={14} className="text-neutral-300" />,
         onSelect: () => onJumpToSection("contact"),
       },
+      {
+        id: "sec-newsletter",
+        group: "Bereiche",
+        label: "Newsletter abonnieren",
+        subtitle: "Release-Notes & Updates per Double-Opt-In",
+        keywords: "newsletter updates releases abo brevo mail",
+        icon: <Bell size={14} className="text-emerald-400" />,
+        onSelect: () => {
+          if (onOpenNewsletter) {
+            onOpenNewsletter();
+          } else {
+            onJumpToSection("newsletter");
+          }
+        },
+      },
     ];
 
     const projectActions: CommandPaletteAction[] = projects.map((proj) => ({
@@ -112,7 +130,7 @@ export function CommandPalette({
     }));
 
     return [...sections, ...projectActions];
-  }, [projects, onJumpToSection, onOpenProject]);
+  }, [projects, onJumpToSection, onOpenProject, onOpenNewsletter]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
